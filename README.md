@@ -33,7 +33,6 @@ Barra superiore, dashboard, dock e menu di sistema per **Quickshell** + **Hyprla
 | `modules/PowerMenu.qml` | Azioni della sessione |
 | `modules/BarSettings.qml` | Impostazioni persistenti |
 | `modules/Colors.qml` | Palette Wallust condivisa |
-| `old/` | Riferimento storico (sola lettura) |
 
 I componenti riutilizzabili vivono in `modules/`, importati automaticamente da QML (nessun `qmldir` manuale richiesto).
 
@@ -68,4 +67,4 @@ hyprctl layers                   # layer attivi
 hyprctl -j configerrors          # errori di config
 ```
 
-> **Nota:** `old/` è materiale storico e va trattato come riferimento in sola lettura. `colors.json` è generato esternamente e non dovrebbe essere modificato a mano.
+> **Nota:** `colors.json` è generato esternamente e non dovrebbe essere modificato a mano.
