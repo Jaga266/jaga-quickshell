@@ -11,9 +11,12 @@ Item {
     required property var barWindow
     property int monitorIndex: 0
     property bool isOpen: false
+    property bool opening: false
+    property bool dashboardActive: false
     property bool grabActive: false
     property bool pinned: false
-    property alias dashboardItem: dashboardContent
+    property int dashboardTab: 0
+    readonly property Item dashboardItem: dashboardLoader.item
     readonly property string dashboardPosition: {
         const left = root.settings.barLeftItems.split(",").map(item => item.trim())
         const center = root.settings.barCenterItems.split(",").map(item => item.trim())
@@ -61,12 +64,14 @@ Item {
 
     // Apre/chiude la dashboard.
     function toggle(openPinned) {
-        const show = !root.isOpen
+        const show = !root.isOpen && !root.opening
         if (show) {
             root.pinned = openPinned
-            root.isOpen = true
-            dashboardContent.prepareOpenAnimation()
-            openDelay.restart()
+            root.opening = true
+            // Costruisce e posiziona il pannello mentre la layer surface è
+            // ancora alta quanto la sola barra. Il resize avviene soltanto
+            // dopo che lo stato iniziale traslato è pronto.
+            root.dashboardActive = true
         } else {
             root.closeDashboard()
         }
@@ -78,17 +83,30 @@ Item {
         interval: 80
         repeat: false
         onTriggered: {
-            if (!root.isOpen) return
+            if (!root.isOpen || !dashboardLoader.item) return
             root.grabActive = !root.pinned
-            dashboardContent.playOpenAnimation()
+            dashboardLoader.item.playOpenAnimation()
         }
     }
 
     function closeDashboard() {
+        if (root.opening && !root.isOpen) {
+            root.opening = false
+            root.dashboardActive = false
+            root.pinned = false
+            return
+        }
         if (!root.isOpen) return
+        if (!dashboardLoader.item) {
+            root.isOpen = false
+            root.opening = false
+            root.dashboardActive = false
+            root.pinned = false
+            return
+        }
         // Rilascia il focus-grab ma mantiene la finestra mappata per lo slide-out.
         root.grabActive = false
-        dashboardContent.playCloseAnimation()
+        dashboardLoader.item.playCloseAnimation()
     }
 
     // Come in Caelestia, il focus-grab Hyprland rileva un click fuori senza
@@ -101,9 +119,10 @@ Item {
 
     // Il contenuto può uscire dai limiti del pulsante perché gli Item non
     // clippano per default. Le coordinate lo allineano ai bordi della bar window.
-    Dashboard {
-        id: dashboardContent
+    Loader {
+        id: dashboardLoader
         parent: root.barWindow.contentItem
+        active: root.dashboardActive
         visible: root.isOpen
         // Figlia visuale diretta della PanelWindow: non attraversa più i limiti
         // del pulsante, del RowLayout e della TopBar durante l'hit-testing.
@@ -112,17 +131,34 @@ Item {
             : root.dashboardPosition === "center" ? (parent.width - width) / 2
             : parent.width - width
         y: root.settings.barHeight
-        width: root.settings.dashboardWidth
-            + connectorWidth * (root.dashboardPosition === "center" ? 2 : 1)
+        width: root.settings.dashboardWidth + root.settings.dashboardCornerRadius
+            * (root.dashboardPosition === "center" ? 2 : 1)
         height: root.settings.dashboardHeight
-        colors: root.colors
-        settings: root.settings
-        monitorIndex: root.monitorIndex
-        dashboardPosition: root.dashboardPosition
-        onCloseAnimationFinished: {
-            root.grabActive = false
-            root.isOpen = false
-            root.pinned = false
+        onLoaded: {
+            item.prepareOpenAnimation()
+            Qt.callLater(() => {
+                if (!root.opening || !dashboardLoader.item) return
+                root.isOpen = true
+                openDelay.restart()
+            })
+        }
+
+        sourceComponent: Component {
+            Dashboard {
+                colors: root.colors
+                settings: root.settings
+                monitorIndex: root.monitorIndex
+                dashboardPosition: root.dashboardPosition
+                currentTab: root.dashboardTab
+                onCurrentTabChanged: root.dashboardTab = currentTab
+                onCloseAnimationFinished: {
+                    root.grabActive = false
+                    root.isOpen = false
+                    root.opening = false
+                    root.dashboardActive = false
+                    root.pinned = false
+                }
+            }
         }
     }
 }

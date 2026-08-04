@@ -10,6 +10,7 @@ Item {
     required property var settings
     required property var barWindow
     property int monitorIndex: 0
+    property int settingsSection: 0
     property var dashboardButton: null
     readonly property bool dashboardOpen: dashboardButton ? dashboardButton.isOpen : false
     readonly property Item dashboardItem: dashboardButton ? dashboardButton.dashboardItem : null
@@ -184,6 +185,16 @@ Item {
         ThemeLauncher { colors: root.colors; settings: root.settings; monitorIndex: root.monitorIndex }
     }
     Component {
+        id: settingsOverlay
+        SettingsLauncher {
+            colors: root.colors
+            settings: root.settings
+            monitorIndex: root.monitorIndex
+            section: root.settingsSection
+            onSectionChanged: root.settingsSection = section
+        }
+    }
+    Component {
         id: powerOverlay
         PowerMenu { colors: root.colors; settings: root.settings; monitorIndex: root.monitorIndex }
     }
@@ -195,12 +206,7 @@ Item {
     LazyOverlayController { id: appLauncherController; sourceComponent: appLauncherOverlay }
     LazyOverlayController { id: clipboardLauncherController; sourceComponent: clipboardOverlay }
     LazyOverlayController { id: themeLauncherController; sourceComponent: themeOverlay }
-    SettingsLauncher {
-        id: settingsLauncherController
-        colors: root.colors
-        settings: root.settings
-        monitorIndex: root.monitorIndex
-    }
+    LazyOverlayController { id: settingsLauncherController; sourceComponent: settingsOverlay }
     LazyOverlayController { id: powerMenuController; sourceComponent: powerOverlay }
     LazyOverlayController { id: commandCenterController; sourceComponent: menuOverlay }
 
@@ -227,8 +233,8 @@ Item {
         function toggle(): void { settingsLauncherController.toggle() }
         function open(): void { settingsLauncherController.open() }
         function close(): void { settingsLauncherController.close() }
-        function widgets(): void { settingsLauncherController.widgets() }
-        function dock(): void { settingsLauncherController.dock() }
+        function widgets(): void { settingsLauncherController.invoke("widgets") }
+        function dock(): void { settingsLauncherController.invoke("dock") }
         function dashboardleft(): void { root.settings.moveBarItem("dashboard", "left", "") }
         function dashboardcenter(): void { root.settings.moveBarItem("dashboard", "center", "") }
         function dashboardright(): void { root.settings.moveBarItem("dashboard", "right", "") }

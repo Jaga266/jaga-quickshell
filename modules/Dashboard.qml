@@ -158,8 +158,9 @@ Item {
     property var partitions: []
     property var dashboardThemes: []
     property int dashboardThemeIndex: 0
+    property string dashboardThemeSearch: ""
     readonly property var filteredDashboardThemes: {
-        const needle = themeSearch.text.trim().toLowerCase()
+        const needle = dashboardThemeSearch.trim().toLowerCase()
         return needle ? dashboardThemes.filter(theme => theme.name.toLowerCase().includes(needle)) : dashboardThemes
     }
 
@@ -485,7 +486,9 @@ Item {
             currentIndex: Math.min(root.currentTab, root.tabs.length - 1)
 
             // ============ TAB DASHBOARD ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 0
+                sourceComponent: Component { Item {
                 GridLayout {
                     anchors.fill: parent
                     columns: 2
@@ -606,10 +609,13 @@ Item {
                         MouseArea { id: systemMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.refreshSystem() }
                     }
                 }
+                } }
             }
 
             // ============ TAB MEDIA (sub-tab per player) ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 1
+                sourceComponent: Component { Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 12
@@ -713,9 +719,12 @@ Item {
                         }
                     }
                 }
+                } }
             }
             // ============ TAB WORKSPACES ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 2
+                sourceComponent: Component { Item {
                 Column {
                     id: wsCol
                     anchors.fill: parent
@@ -798,10 +807,13 @@ Item {
                         }
                     }
                 }
+                } }
             }
 
             // ============ TAB PERFORMANCE ==========
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 3
+                sourceComponent: Component { Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 10
@@ -919,10 +931,13 @@ Item {
                         }
                     }
                 }
+                } }
             }
 
             // ============ TAB THEMES ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 4
+                sourceComponent: Component { Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 10
@@ -950,6 +965,8 @@ Item {
                             selectedTextColor: root.colors.base
                             font.family: root.settings.fontFamily
                             font.pixelSize: 11
+                            text: root.dashboardThemeSearch
+                            onTextChanged: root.dashboardThemeSearch = text
                             Keys.onPressed: event => {
                                 if (event.key === Qt.Key_Down) {
                                     root.dashboardThemeIndex = Math.min(root.filteredDashboardThemes.length - 1, root.dashboardThemeIndex + 3); event.accepted = true
@@ -1003,6 +1020,8 @@ Item {
                                     anchors.fill: parent
                                     source: dashboardThemeCard.modelData.preview
                                     asynchronous: true
+                                    cache: false
+                                    sourceSize: Qt.size(width, height)
                                     fillMode: Image.PreserveAspectCrop
                                 }
                                 Rectangle {
@@ -1039,10 +1058,13 @@ Item {
                         }
                     }
                 }
+                } }
             }
 
             // ============ TAB SETTINGS ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 5
+                sourceComponent: Component { Item {
                 Flickable {
                     anchors.fill: parent
                     contentHeight: settingsColumn.implicitHeight
@@ -1339,6 +1361,7 @@ Item {
                         }
                     }
                 }
+                } }
             }
         }
     }

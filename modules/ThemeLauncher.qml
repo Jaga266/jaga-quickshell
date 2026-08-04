@@ -180,6 +180,8 @@ Scope {
                                 anchors.fill: parent
                                 source: themeCard.modelData.preview
                                 asynchronous: true
+                                cache: false
+                                sourceSize: Qt.size(width, height)
                                 fillMode: Image.PreserveAspectCrop
                             }
                             Rectangle {

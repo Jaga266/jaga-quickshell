@@ -233,47 +233,64 @@ Scope {
                                 color: root.colors.subtext
                             }
 
-                            BarLayoutEditor {
-                                visible: root.section === 1
+                            Loader {
                                 width: settingsContent.width
-                                height: visible ? implicitHeight : 0
-                                colors: root.colors
-                                settings: root.settings
-                            }
-
-                            FontSelector {
-                                visible: root.section === 1
-                                width: settingsContent.width
-                                height: visible ? implicitHeight : 0
-                                colors: root.colors
-                                settings: root.settings
-                            }
-
-                            DockAppSelector {
-                                visible: root.section === 4
-                                width: settingsContent.width
-                                height: visible ? implicitHeight : 0
-                                colors: root.colors
-                                settings: root.settings
-                            }
-
-                            Rectangle {
-                                visible: root.section === 2
-                                width: settingsContent.width
-                                height: visible ? 58 : 0
-                                radius: 11
-                                color: root.colors.surface0
-                                Text {
-                                    anchors { left: parent.left; leftMargin: 13; top: parent.top; topMargin: 7 }
-                                    text: "Località meteo"
-                                    font.family: root.settings.fontFamily; font.pixelSize: 8
-                                    color: root.colors.subtext
+                                active: root.section === 1
+                                height: active && item ? item.implicitHeight : 0
+                                sourceComponent: Component {
+                                    BarLayoutEditor {
+                                        colors: root.colors
+                                        settings: root.settings
+                                    }
                                 }
-                                CitySelector {
-                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
-                                    height: 32
-                                    colors: root.colors
-                                    settings: root.settings
+                            }
+
+                            Loader {
+                                width: settingsContent.width
+                                active: root.section === 1
+                                height: active && item ? item.implicitHeight : 0
+                                sourceComponent: Component {
+                                    FontSelector {
+                                        colors: root.colors
+                                        settings: root.settings
+                                    }
+                                }
+                            }
+
+                            Loader {
+                                width: settingsContent.width
+                                active: root.section === 4
+                                height: active && item ? item.implicitHeight : 0
+                                sourceComponent: Component {
+                                    DockAppSelector {
+                                        colors: root.colors
+                                        settings: root.settings
+                                    }
+                                }
+                            }
+
+                            Loader {
+                                width: settingsContent.width
+                                active: root.section === 2
+                                height: active && item ? item.implicitHeight : 0
+                                sourceComponent: Component {
+                                    Rectangle {
+                                        implicitHeight: 58
+                                        radius: 11
+                                        color: root.colors.surface0
+                                        Text {
+                                            anchors { left: parent.left; leftMargin: 13; top: parent.top; topMargin: 7 }
+                                            text: "Località meteo"
+                                            font.family: root.settings.fontFamily; font.pixelSize: 8
+                                            color: root.colors.subtext
+                                        }
+                                        CitySelector {
+                                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
+                                            height: 32
+                                            colors: root.colors
+                                            settings: root.settings
+                                        }
+                                    }
                                 }
                             }
 

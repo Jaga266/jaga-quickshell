@@ -216,6 +216,7 @@ Scope {
                                     ? clipRow.modelData.previewPath : ""
                                 asynchronous: true
                                 cache: false
+                                sourceSize: Qt.size(width, height)
                                 fillMode: Image.PreserveAspectCrop
                             }
                             Rectangle {
