@@ -1,0 +1,27 @@
+{
+  "wallpaper": "/home/jaga/.config/wallpaper/misty-forest-silhouette.jpg",
+  "alpha": "100",
+  "special": {
+    "background": "#0D1013",
+    "foreground": "#B8CADC",
+    "cursor": "#94A3BA"
+  },
+  "colors": {
+    "color0": "#0E151D",
+    "color1": "#626E7C",
+    "color2": "#707B85",
+    "color3": "#768293",
+    "color4": "#717D8E",
+    "color5": "#707B98",
+    "color6": "#768797",
+    "color7": "#A7B9CA",
+    "color8": "#6B7C8C",
+    "color9": "#626E7C",
+    "color10": "#707B85",
+    "color11": "#768293",
+    "color12": "#717D8E",
+    "color13": "#707B98",
+    "color14": "#768797",
+    "color15": "#CBD4DC"
+  }
+}

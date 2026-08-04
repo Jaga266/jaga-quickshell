@@ -1,0 +1,9 @@
+{
+  "name": "glassmorphism-shell",
+  "version": "1.0.0",
+  "description": "Glassmorphism QuickShell — Wallust + Hyprland",
+  "main": "shell.qml",
+  "imports": [
+    "modules"
+  ]
+}

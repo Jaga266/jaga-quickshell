@@ -1,0 +1,203 @@
+import QtCore
+import Quickshell
+
+Settings {
+    // Fuori dalla directory della shell: scrivere le impostazioni non deve
+    // innescare l'auto-reload di Quickshell.
+    location: "file://" + Quickshell.statePath("bar-settings.ini")
+    category: "QuickshellBar"
+    property int barHeight: 36
+    property int topMargin: 10
+    property int leftMargin: 10
+    property int rightMargin: 4
+    property int barRadius: 4
+    property int contentMargin: 10
+    property int itemSpacing: 24
+    property real glassOpacity: 0.7
+    property int barBorderWidth: 0
+    property real barBorderOpacity: 0.08
+    property string fontFamily: "Geist Mono"
+    property bool showWorkspaces: true
+    property bool showTray: true
+    property bool showClock: true
+    property bool showLauncherButton: true
+    property int launcherButtonSize: 46
+    property int workspaceSpacing: 4
+    property int workspaceFocusedWidth: 28
+    property int workspaceOccupiedWidth: 10
+    property int workspaceEmptyWidth: 8
+    property int workspaceIndicatorHeight: 8
+    property int trayItemSize: 22
+    property int trayIconSize: 18
+    property int clockTimeSize: 14
+    property int clockDateSize: 9
+    property string barLeftItems: "workspaces"
+    property string barCenterItems: "launcher"
+    property string barRightItems: "tray,clock,dashboard"
+    property string sectionPresetData: "{}"
+    property int dashboardWidth: 640
+    property int dashboardHeight: 480
+    property int dashboardCornerRadius: 10
+    property int dashboardCardRadius: 12
+    property bool dashboardShowSeconds: false
+    property int weatherRefreshMinutes: 10
+    property string weatherLocation: "Padua"
+    property int systemRefreshSeconds: 60
+    property int mediaCardRadius: 16
+    property int mediaCoverRadius: 14
+    property int mediaCoverSize: 130
+    property int mediaPositionInterval: 500
+    property bool mediaDecorations: true
+    property bool mediaAnimations: true
+    property int launcherWidth: 580
+    property int launcherHeight: 420
+    property int launcherRadius: 22
+    property int launcherRowHeight: 38
+    property int launcherOpenDuration: 360
+    property int launcherDropDuration: 440
+    property int launcherCloseDuration: 180
+    property int launcherListResetDuration: 90
+    property bool launcherAnimations: true
+    property int openDuration: 260
+    property int closeDuration: 220
+    property bool showDock: true
+    property string dockItems: "zen,kitty,org.gnome.Nautilus,spotify,obsidian,steam"
+    property int dockIconSize: 52
+    property int dockSpacing: 6
+    property int dockPanelHorizontalPadding: 12
+    property int dockBottomMargin: 4
+    property int dockIconRadius: 11
+    property real dockScaleFactor: 0.38
+    property int dockFalloff: 2
+    property bool dockIconBackground: true
+    property bool dockAutoHide: true
+    property int dockRevealSize: 3
+    property int dockAnimationDuration: 280
+    property int dockSequentialDelay: 25
+
+    readonly property var sectionPresetKeys: ({
+        bar: [
+            "barHeight", "topMargin", "leftMargin", "rightMargin", "barRadius",
+            "contentMargin", "itemSpacing", "glassOpacity", "barBorderWidth",
+            "barBorderOpacity"
+        ],
+        widgets: [
+            "fontFamily", "showWorkspaces", "showTray", "showClock",
+            "showLauncherButton", "launcherButtonSize", "workspaceSpacing",
+            "workspaceFocusedWidth", "workspaceOccupiedWidth", "workspaceEmptyWidth",
+            "workspaceIndicatorHeight", "trayItemSize", "trayIconSize",
+            "clockTimeSize", "clockDateSize", "barLeftItems", "barCenterItems",
+            "barRightItems"
+        ],
+        dashboard: [
+            "dashboardWidth", "dashboardHeight", "dashboardCornerRadius",
+            "dashboardCardRadius", "dashboardShowSeconds", "weatherRefreshMinutes",
+            "weatherLocation", "systemRefreshSeconds", "mediaCardRadius",
+            "mediaCoverRadius", "mediaCoverSize", "mediaPositionInterval",
+            "mediaDecorations", "mediaAnimations", "openDuration", "closeDuration"
+        ],
+        launcher: [
+            "launcherWidth", "launcherHeight", "launcherRadius", "launcherRowHeight",
+            "launcherOpenDuration", "launcherDropDuration", "launcherCloseDuration",
+            "launcherListResetDuration", "launcherAnimations"
+        ],
+        dock: [
+            "showDock", "dockItems", "dockIconSize", "dockSpacing",
+            "dockPanelHorizontalPadding", "dockBottomMargin", "dockIconRadius",
+            "dockScaleFactor", "dockFalloff", "dockIconBackground", "dockAutoHide",
+            "dockRevealSize", "dockAnimationDuration", "dockSequentialDelay"
+        ]
+    })
+
+    function _items(value) {
+        return value.split(",").map(item => item.trim()).filter(item => item !== "")
+    }
+    function moveBarItem(item, zone, beforeItem) {
+        const zones = {
+            left: _items(barLeftItems),
+            center: _items(barCenterItems),
+            right: _items(barRightItems)
+        }
+        for (const name of ["left", "center", "right"])
+            zones[name] = zones[name].filter(value => value !== item)
+
+        // Prima rimuove il widget da tutte le zone. Evita che durante gli
+        // aggiornamenti reattivi esistano due istanze (e due handler IPC).
+        barLeftItems = zones.left.join(",")
+        barCenterItems = zones.center.join(",")
+        barRightItems = zones.right.join(",")
+
+        const destination = zones[zone]
+        const beforeIndex = beforeItem ? destination.indexOf(beforeItem) : -1
+        if (beforeIndex >= 0) destination.splice(beforeIndex, 0, item)
+        else destination.push(item)
+        this["bar" + zone.charAt(0).toUpperCase() + zone.slice(1) + "Items"] = destination.join(",")
+
+    }
+    function removeBarItem(item) {
+        barLeftItems = _items(barLeftItems).filter(value => value !== item).join(",")
+        barCenterItems = _items(barCenterItems).filter(value => value !== item).join(",")
+        barRightItems = _items(barRightItems).filter(value => value !== item).join(",")
+    }
+    function _sectionPresets() {
+        try {
+            return JSON.parse(sectionPresetData || "{}")
+        } catch (error) {
+            console.warn("BarSettings: archivio profili non valido", error)
+            return {}
+        }
+    }
+    function sectionPresetSaved(section, slot) {
+        const presets = _sectionPresets()
+        return Boolean(presets[section] && presets[section][slot])
+    }
+    function saveSectionPreset(section, slot) {
+        const keys = sectionPresetKeys[section]
+        if (!keys) return
+        const snapshot = {}
+        for (const key of keys) snapshot[key] = this[key]
+        const presets = _sectionPresets()
+        if (!presets[section]) presets[section] = {}
+        presets[section][slot] = snapshot
+        sectionPresetData = JSON.stringify(presets)
+    }
+    function loadSectionPreset(section, slot) {
+        const keys = sectionPresetKeys[section]
+        const presets = _sectionPresets()
+        const snapshot = presets[section] ? presets[section][slot] : null
+        if (!keys || !snapshot) return
+        for (const key of keys) {
+            if (snapshot[key] !== undefined) this[key] = snapshot[key]
+        }
+    }
+    function resetDefaults() {
+        barHeight = 36; topMargin = 10; leftMargin = 10; rightMargin = 4
+        barRadius = 4; contentMargin = 10; itemSpacing = 24; glassOpacity = 0.7
+        barBorderWidth = 0; barBorderOpacity = 0.08; fontFamily = "Geist Mono"
+        showWorkspaces = true; showTray = true; showClock = true; showLauncherButton = true
+        launcherButtonSize = 46; workspaceSpacing = 4; workspaceFocusedWidth = 28
+        workspaceOccupiedWidth = 10; workspaceEmptyWidth = 8; workspaceIndicatorHeight = 8
+        trayItemSize = 22; trayIconSize = 18; clockTimeSize = 14; clockDateSize = 9
+        barLeftItems = "workspaces"; barCenterItems = "launcher"
+        barRightItems = "tray,clock,dashboard"
+        dashboardWidth = 640; dashboardHeight = 480
+        dashboardCornerRadius = 10; dashboardCardRadius = 12
+        dashboardShowSeconds = false; weatherRefreshMinutes = 10
+        weatherLocation = "Padua"; systemRefreshSeconds = 60
+        mediaCardRadius = 16; mediaCoverRadius = 14; mediaCoverSize = 130
+        mediaPositionInterval = 500; mediaDecorations = true; mediaAnimations = true
+        launcherWidth = 580; launcherHeight = 420; launcherRadius = 22
+        launcherRowHeight = 38; launcherOpenDuration = 360; launcherDropDuration = 440
+        launcherCloseDuration = 180; launcherListResetDuration = 90; launcherAnimations = true
+        openDuration = 260; closeDuration = 220
+        showDock = true
+        dockItems = "zen,kitty,org.gnome.Nautilus,spotify,obsidian,steam"
+        dockIconSize = 52; dockSpacing = 6; dockPanelHorizontalPadding = 12
+        dockBottomMargin = 4
+        dockIconRadius = 11; dockScaleFactor = 0.38; dockFalloff = 2
+        dockIconBackground = true
+        dockAutoHide = true; dockRevealSize = 3
+        dockAnimationDuration = 280
+        dockSequentialDelay = 25
+    }
+}
