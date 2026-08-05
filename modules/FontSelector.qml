@@ -7,7 +7,7 @@ Rectangle {
     required property var settings
     implicitHeight: 46
     radius: 11
-    color: root.colors.surface0
+    color: root.colors.glass
 
     Text {
         anchors { left: parent.left; leftMargin: 13; verticalCenter: parent.verticalCenter }
@@ -26,9 +26,9 @@ Rectangle {
         currentIndex: Math.max(0, model.indexOf(root.settings.fontFamily))
         editText: root.settings.fontFamily
         font.family: root.settings.fontFamily
-        palette.accent: root.colors.accent
-        palette.highlight: root.colors.accent
-        palette.button: root.colors.surface1
+        palette.accent: root.colors.surface1
+        palette.highlight: root.colors.surface1
+        palette.button: root.colors.glassHover
         palette.text: root.colors.text
         palette.buttonText: root.colors.text
         palette.placeholderText: root.colors.subtext
@@ -38,7 +38,7 @@ Rectangle {
             text: fontPicker.editText
             font: fontPicker.font
             color: root.colors.text
-            selectionColor: root.colors.accent
+        selectionColor: root.colors.surface1
             selectedTextColor: root.colors.base
             verticalAlignment: TextInput.AlignVCenter
             clip: true

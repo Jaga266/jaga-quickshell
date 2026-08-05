@@ -12,20 +12,45 @@ Scope {
     property int monitorIndex: 0
     property bool opened: false
     property bool closing: false
+    property bool keyboardNavigationActive: false
+    property real pointerSceneX: NaN
+    property real pointerSceneY: NaN
     property int selectedIndex: 0
     property var themes: []
+
+    PopupScreenSelector {
+        id: screenSelector
+        fallbackMonitorIndex: root.monitorIndex
+    }
 
     readonly property var results: {
         const needle = search.text.trim().toLowerCase()
         return needle ? themes.filter(theme => theme.name.toLowerCase().includes(needle)) : themes
     }
 
+    function handlePointerEvent(area, index) {
+        const point = area.mapToItem(null, area.mouseX, area.mouseY)
+        const hasPreviousPosition = Number.isFinite(pointerSceneX) && Number.isFinite(pointerSceneY)
+        const pointerMoved = hasPreviousPosition
+            && (Math.abs(point.x - pointerSceneX) > 0.5 || Math.abs(point.y - pointerSceneY) > 0.5)
+        pointerSceneX = point.x
+        pointerSceneY = point.y
+        if (!keyboardNavigationActive || pointerMoved) {
+            keyboardNavigationActive = false
+            selectedIndex = index
+        }
+    }
+
     function toggle() { opened ? close() : open() }
     function open() {
+        screenSelector.selectFocusedScreen()
         closing = false
         opened = true
         search.text = ""
         selectedIndex = 0
+        keyboardNavigationActive = false
+        pointerSceneX = NaN
+        pointerSceneY = NaN
         themes = []
         listProc.running = true
         Qt.callLater(() => {
@@ -41,8 +66,7 @@ Scope {
     }
     function applyTheme(theme) {
         if (!theme || !theme.name) return
-        applyProc.command = ["/home/jaga/.config/script/themes/theme.sh", "set", theme.name]
-        applyProc.running = true
+        Quickshell.execDetached(["/home/jaga/.config/script/themes/theme.sh", "set", theme.name])
         close()
     }
 
@@ -63,16 +87,15 @@ Scope {
             }
         }
     }
-    Process { id: applyProc }
 
     PanelWindow {
         visible: root.opened
-        screen: Quickshell.screens[root.monitorIndex]
+        screen: screenSelector.selectedScreen
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: root.monitorIndex === 0
+        WlrLayershell.namespace: screenSelector.selectedScreen === Quickshell.screens[0]
             ? "shell:theme:primary" : "shell:theme:extra"
         anchors { top: true; bottom: true; left: true; right: true }
 
@@ -106,15 +129,15 @@ Scope {
                     Layout.fillWidth: true
                     implicitHeight: 48
                     radius: 14
-                    color: root.colors.surface0
+                    color: "transparent"
                     border.width: search.activeFocus ? 1 : 0
-                    border.color: root.colors.accent
+                    border.color: root.colors.surface1
 
                     Text {
-                        anchors { left: parent.left; leftMargin: 15; verticalCenter: parent.verticalCenter }
+                        anchors { left: parent.left; leftMargin: 15; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 }
                         text: "◈"
                         font.pixelSize: 18
-                        color: root.colors.accent
+                        color: root.colors.surface1
                     }
                     TextInput {
                         id: search
@@ -127,12 +150,16 @@ Scope {
                         font.pixelSize: 14
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Down) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.min(root.results.length - 1, root.selectedIndex + 3); event.accepted = true
                             } else if (event.key === Qt.Key_Up) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.max(0, root.selectedIndex - 3); event.accepted = true
                             } else if (event.key === Qt.Key_Right) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.min(root.results.length - 1, root.selectedIndex + 1); event.accepted = true
                             } else if (event.key === Qt.Key_Left) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.max(0, root.selectedIndex - 1); event.accepted = true
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                 root.applyTheme(root.results[root.selectedIndex]); event.accepted = true
@@ -168,14 +195,12 @@ Scope {
                         width: GridView.view.cellWidth - 5
                         height: GridView.view.cellHeight - 5
                         radius: 12
-                        color: root.colors.surface0
-                        border.width: index === root.selectedIndex ? 2 : 0
-                        border.color: root.colors.accent
+                        color: "transparent"
 
                         ClippingRectangle {
-                            anchors { fill: parent; margins: 6 }
-                            radius: 8
-                            color: root.colors.surface1
+                            anchors.fill: parent
+                            radius: 12
+                            color: "transparent"
                             Image {
                                 anchors.fill: parent
                                 source: themeCard.modelData.preview
@@ -187,7 +212,7 @@ Scope {
                             Rectangle {
                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                 height: 30
-                                color: Qt.rgba(0, 0, 0, 0.68)
+                                color: root.colors.scrim
                                 Text {
                                     anchors { left: parent.left; right: parent.right; leftMargin: 9; rightMargin: 9; verticalCenter: parent.verticalCenter }
                                     text: themeCard.modelData.name
@@ -199,12 +224,20 @@ Scope {
                                 }
                             }
                         }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 12
+                            color: "transparent"
+                            border.width: index === root.selectedIndex ? 2 : 0
+                            border.color: root.colors.accent
+                        }
                         MouseArea {
                             id: themeMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: root.selectedIndex = index
+                            onEntered: root.handlePointerEvent(themeMouse, index)
+                            onPositionChanged: root.handlePointerEvent(themeMouse, index)
                             onClicked: root.applyTheme(themeCard.modelData)
                         }
                     }

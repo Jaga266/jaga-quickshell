@@ -26,8 +26,8 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: root.player && root.player.isPlaying ? "󰏤" : "󰐊"
             font.family: "FiraCode Nerd Font Mono"
-            font.pixelSize: 13
-            color: root.colors.accent
+            font.pixelSize: root.settings.nowPlayingIconSize
+            color: root.colors.text
             transform: Translate { y: -1 }
         }
         Text {
@@ -37,7 +37,7 @@ Item {
             text: root.player ? root.player.trackTitle || root.player.identity || "Media" : ""
             elide: Text.ElideRight
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.nowPlayingTitleSize
             font.weight: Font.Medium
             color: root.colors.text
         }
@@ -49,7 +49,7 @@ Item {
             text: root.player?.trackArtist || ""
             elide: Text.ElideRight
             font.family: root.settings.fontFamily
-            font.pixelSize: 9
+            font.pixelSize: root.settings.nowPlayingArtistSize
             color: root.colors.subtext
         }
     }

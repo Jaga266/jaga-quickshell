@@ -57,7 +57,12 @@ La configurazione usa layer namespace di Hyprland come `shell:bar:primary` e `sh
 ```sh
 qs ipc -c ~/.config/quickshell call menuPrimary open
 qs ipc -c ~/.config/quickshell call settingsPrimary open
+qs ipc -c ~/.config/quickshell call bluetoothWindowPrimary open
+qs ipc -c ~/.config/quickshell call audioPrimary open
 ```
+
+Il pulsante Bluetooth continua ad aprire il pannello rapido nella barra; la finestra indipendente è disponibile dal Command Center oppure tramite `bluetoothWindowPrimary` / `bluetoothWindowExtra`.
+Il modulo `audio` può essere aggiunto alla barra dal layout e apre il pannello audio; la finestra indipendente usa `audioPrimary` / `audioExtra`.
 
 ## Debug
 

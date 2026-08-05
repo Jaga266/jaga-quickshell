@@ -12,10 +12,18 @@ Scope {
     property int monitorIndex: 0
     property bool opened: false
     property bool closing: false
+    property bool keyboardNavigationActive: false
+    property real pointerSceneX: NaN
+    property real pointerSceneY: NaN
     property int selectedIndex: 0
     property var history: []
     property int loadedLimit: 20
     property bool hasMore: false
+
+    PopupScreenSelector {
+        id: screenSelector
+        fallbackMonitorIndex: root.monitorIndex
+    }
 
     readonly property var results: {
         const needle = search.text.trim().toLowerCase()
@@ -24,12 +32,29 @@ Scope {
     readonly property var gridEntries: root.hasMore
         ? root.results.concat([{ isMore: true }]) : root.results
 
+    function handlePointerEvent(area, index) {
+        const point = area.mapToItem(null, area.mouseX, area.mouseY)
+        const hasPreviousPosition = Number.isFinite(pointerSceneX) && Number.isFinite(pointerSceneY)
+        const pointerMoved = hasPreviousPosition
+            && (Math.abs(point.x - pointerSceneX) > 0.5 || Math.abs(point.y - pointerSceneY) > 0.5)
+        pointerSceneX = point.x
+        pointerSceneY = point.y
+        if (!keyboardNavigationActive || pointerMoved) {
+            keyboardNavigationActive = false
+            selectedIndex = index
+        }
+    }
+
     function toggle() { opened ? close() : open() }
     function open() {
+        screenSelector.selectFocusedScreen()
         closing = false
         opened = true
         search.text = ""
         selectedIndex = 0
+        keyboardNavigationActive = false
+        pointerSceneX = NaN
+        pointerSceneY = NaN
         loadedLimit = 20
         history = []
         hasMore = false
@@ -96,12 +121,12 @@ Scope {
 
     PanelWindow {
         visible: root.opened
-        screen: Quickshell.screens[root.monitorIndex]
+        screen: screenSelector.selectedScreen
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: root.monitorIndex === 0
+        WlrLayershell.namespace: screenSelector.selectedScreen === Quickshell.screens[0]
             ? "shell:clipboard:primary" : "shell:clipboard:extra"
         anchors { top: true; bottom: true; left: true; right: true }
 
@@ -133,18 +158,19 @@ Scope {
                     Layout.fillWidth: true
                     implicitHeight: 48
                     radius: 14
-                    color: root.colors.surface0
+                    color: "transparent"
                     border.width: search.activeFocus ? 1 : 0
-                    border.color: root.colors.accent
+                    border.color: root.colors.surface1
                     Text {
                         anchors {
                             left: parent.left
                             leftMargin: 15
                             verticalCenter: parent.verticalCenter
+                            verticalCenterOffset: -1
                         }
                         text: "▣"
                         font.pixelSize: 17
-                        color: root.colors.accent
+                        color: root.colors.surface1
                     }
                     TextInput {
                         id: search
@@ -156,12 +182,16 @@ Scope {
                         font.family: root.settings.fontFamily; font.pixelSize: 14
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Down) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.min(root.gridEntries.length - 1, root.selectedIndex + 3); event.accepted = true
                             } else if (event.key === Qt.Key_Up) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.max(0, root.selectedIndex - 3); event.accepted = true
                             } else if (event.key === Qt.Key_Right) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.min(root.gridEntries.length - 1, root.selectedIndex + 1); event.accepted = true
                             } else if (event.key === Qt.Key_Left) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.max(0, root.selectedIndex - 1); event.accepted = true
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                 root.activateSelected(); event.accepted = true
@@ -199,7 +229,8 @@ Scope {
                         width: GridView.view.cellWidth - 5
                         height: GridView.view.cellHeight - 5
                         radius: 12
-                        color: index === root.selectedIndex || rowMouse.containsMouse
+                        color: index === root.selectedIndex
+                            || (!root.keyboardNavigationActive && rowMouse.containsMouse)
                             ? root.colors.surface1 : root.colors.surface0
                         border.width: index === root.selectedIndex ? 1 : 0
                         border.color: root.colors.accent
@@ -222,7 +253,7 @@ Scope {
                             Rectangle {
                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                 height: 24
-                                color: Qt.rgba(0, 0, 0, 0.62)
+                                color: root.colors.scrim
                                 Text {
                                     anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                     text: clipRow.modelData.preview
@@ -284,7 +315,8 @@ Scope {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: root.selectedIndex = index
+                            onEntered: root.handlePointerEvent(rowMouse, index)
+                            onPositionChanged: root.handlePointerEvent(rowMouse, index)
                             onClicked: {
                                 if (clipRow.modelData.isMore === true) root.loadMore()
                                 else root.copy(clipRow.modelData)

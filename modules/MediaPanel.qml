@@ -32,9 +32,9 @@ Item {
         id: card
         anchors.fill: parent
         radius: root.settings.mediaCardRadius
-        color: root.colors.surface0
+        color: root.colors.glass
         border.width: 1
-        border.color: root.playing ? Qt.alpha(root.colors.accent, 0.38) : root.colors.glassBorder
+        border.color: root.colors.glassBorder
 
         Behavior on border.color { enabled: root.settings.mediaAnimations; ColorAnimation { duration: 240 } }
 
@@ -43,14 +43,14 @@ Item {
             visible: root.settings.mediaDecorations
             width: 210; height: 210; radius: width / 2
             x: -70; y: -105
-            color: Qt.alpha(root.colors.accent, root.playing ? 0.13 : 0.06)
+            color: Qt.alpha(root.colors.surface1, root.playing ? 0.13 : 0.06)
             Behavior on color { enabled: root.settings.mediaAnimations; ColorAnimation { duration: 350 } }
         }
         Rectangle {
             visible: root.settings.mediaDecorations
             width: 150; height: 150; radius: width / 2
             anchors { right: parent.right; bottom: parent.bottom; rightMargin: -55; bottomMargin: -75 }
-            color: Qt.alpha(root.colors.blue, 0.07)
+            color: Qt.alpha(root.colors.surface1, 0.07)
         }
 
         ColumnLayout {
@@ -63,7 +63,7 @@ Item {
 
                 Rectangle {
                     implicitWidth: 7; implicitHeight: 7; radius: 4
-                    color: root.playing ? root.colors.accent : root.colors.subtext
+            color: root.playing ? root.colors.surface1 : root.colors.subtext
                     SequentialAnimation on opacity {
                         running: root.playing && root.settings.mediaAnimations
                         loops: Animation.Infinite
@@ -78,13 +78,13 @@ Item {
                     font.family: root.settings.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
-                    color: root.colors.accent
+                    color: root.colors.surface1
                 }
                 Rectangle {
                     implicitWidth: stateText.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
-                    color: root.playing ? Qt.alpha(root.colors.accent, 0.16) : root.colors.glassHover
+                    color: root.playing ? root.colors.surface1 : root.colors.glassHover
                     Text {
                         id: stateText
                         anchors.centerIn: parent
@@ -92,7 +92,7 @@ Item {
                         font.family: root.settings.fontFamily
                         font.pixelSize: 8
                         font.weight: Font.DemiBold
-                        color: root.playing ? root.colors.accent : root.colors.subtext
+                        color: root.playing ? root.colors.base : root.colors.subtext
                     }
                 }
             }
@@ -164,7 +164,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: root.settings.fontFamily
                         font.pixelSize: 12
-                        color: root.colors.accent
+                        color: root.colors.surface1
                     }
                     Text {
                         Layout.fillWidth: true
@@ -190,7 +190,7 @@ Item {
                         width: parent.width * root.progress
                         height: parent.height
                         radius: 3
-                        color: root.colors.accent
+                        color: root.colors.surface1
                         Behavior on width { enabled: root.settings.mediaAnimations; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     }
                 }
@@ -221,7 +221,7 @@ Item {
                         opacity: active ? 1 : 0.35
                         scale: controlMouse.pressed ? 0.92 : controlMouse.containsMouse ? 1.06 : 1
                         color: index === 1
-                            ? root.colors.accent
+                            ? root.colors.surface1
                             : (controlMouse.containsMouse ? root.colors.surface1 : root.colors.glassHover)
                         Behavior on scale { enabled: root.settings.mediaAnimations; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         Behavior on color { enabled: root.settings.mediaAnimations; ColorAnimation { duration: 140 } }

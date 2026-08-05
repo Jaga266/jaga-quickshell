@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io   // Process, SplitParser
+import Quickshell.Io
 
 // Componente NON visibile che fa da "dizionario" dei colori per tutta la shell.
 // I colori base sono valori di fallback; appena colors.json viene letto,
@@ -25,36 +25,35 @@ Item {
     property color teal:        "#94e2d5"
 
     property real glassOpacity: 0.7   // come Kitty: background_opacity 0.7
-    onGlassOpacityChanged: {
-        const b = Qt.color(root.base)
-        root.glass = Qt.rgba(b.r, b.g, b.b, root.glassOpacity)
-    }
 
-    // Derivati glass: sfondo barra, bordo, hover (bianco semi-trasparente).
-    property color glass:       Qt.rgba(0, 0, 0, glassOpacity)
-    property color glassBorder: Qt.rgba(1, 1, 1, 0.08)
-    property color glassHover:  Qt.rgba(1, 1, 1, 0.06)
+    // Derivati glass: tutti derivano dalla palette in modo reattivo.
+    //   glass        → segue base (sfondo della barra)
+    //   glassBorder  → segue text (bordo sottile)
+    //   glassHover   → segue text (hover)
+    property color glass:       Qt.rgba(root.base.r, root.base.g, root.base.b, glassOpacity)
+    property color glassBorder: Qt.rgba(root.text.r, root.text.g, root.text.b, 0.08)
+    property color glassHover:  Qt.rgba(root.text.r, root.text.g, root.text.b, 0.06)
+    // Overlay scuro per la leggibilità del testo sopra le anteprime (miniature temi/clipboard).
+    property color scrim:       Qt.rgba(root.base.r, root.base.g, root.base.b, 0.68)
 
-    // Percorso del file dei colori. IMPORTANTE: deve essere un path di filesystem.
-    // shellDir = directory della configurazione; StandardPaths darebbe una file:// URL che "cat" non legge.
+    // Percorso del file dei colori. shellDir restituisce la directory della configurazione.
     readonly property string _colorsPath: Quickshell.shellDir + "/colors.json"
 
-    // Polling: ogni 2 secondi lancia la lettura del file (così i cambi di Wallust si applicano da soli).
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        triggeredOnStart: true     // legge subito all'avvio, non dopo 2s
-        onTriggered: catProc.running = true   // riavvia il processo "cat"
-    }
+    // FileView carica la palette iniziale e la rilegge solo quando il file cambia.
+    // Errori transitori (per esempio durante la rigenerazione atomica) lasciano attiva
+    // l'ultima palette valida fino al successivo evento del watcher.
+    FileView {
+        id: colorsFile
+        path: root._colorsPath
+        preload: true
+        watchChanges: true
+        printErrors: false
 
-    // Esegue `cat colors.json` e, quando lo stdout è pronto, lo passa a _parse.
-    Process {
-        id: catProc
-        command: ["cat", root._colorsPath]   // legge il file di testo
-        stdout: SplitParser {
-            splitMarker: ""                  // niente split: il JSON arriva intero
-            onRead: (data) => { if (data.trim()) root._parse(data) }
+        onFileChanged: reload()
+        onLoaded: {
+            const contents = text()
+            if (contents.trim())
+                root._parse(contents)
         }
     }
 
@@ -71,17 +70,17 @@ Item {
             const j = JSON.parse(raw)
             if (j.special && j.colors) {   // formato completo di Wallust
                 const c = j.colors
-                root.text     = j.special.foreground
-                root.surface0 = c.color0
-                root.surface1 = c.color8
-                root.overlay0 = c.color3
-                root.subtext  = c.color7
-                root.accent   = c.color5     // magenta
-                root.green    = c.color2
-                root.red      = c.color1
-                root.yellow   = c.color3
-                root.blue     = c.color4
-                root.teal     = c.color6
+                _setColor("text",     j.special.foreground)
+                _setColor("surface0", c.color0)
+                _setColor("surface1", c.color8)
+                _setColor("overlay0", c.color3)
+                _setColor("subtext",  c.color7)
+                _setColor("accent",   c.color5)     // magenta
+                _setColor("green",    c.color2)
+                _setColor("red",      c.color1)
+                _setColor("yellow",   c.color3)
+                _setColor("blue",     c.color4)
+                _setColor("teal",     c.color6)
             } else {
                 // Formato "piatto" di fallback: campi chiamati base/surface0/... direttamente.
                 _setColor("surface0", j.surface0)
@@ -97,13 +96,9 @@ Item {
                 _setColor("teal",     j.teal)
                 if (j.glassOpacity) root.glassOpacity = j.glassOpacity
             }
-            // Ricalcola i derivati glass a partire dal nuovo base.
-            const b = Qt.color(root.base)
-            root.glass       = Qt.rgba(b.r, b.g, b.b, root.glassOpacity)
-            root.glassBorder = Qt.rgba(1, 1, 1, 0.08)
-            root.glassHover  = Qt.rgba(1, 1, 1, 0.06)
+            // glass/glassBorder/glassHover/scrim sono binding reattivi e si aggiornano da soli.
         } catch(e) {
-            console.warn("Colors: parse error —", e)   // file corrotto/mid-scrittura: ignora e riprova al prossimo tick
+            console.warn("Colors: parse error —", e)   // file corrotto/mid-scrittura: conserva l'ultima palette valida
         }
     }
 }

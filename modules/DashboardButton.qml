@@ -10,6 +10,9 @@ Item {
     required property var settings
     required property var barWindow
     property int monitorIndex: 0
+    property bool barVisible: true
+    property var settingsController: null
+    property bool pendingSettingsOpen: false
     property bool isOpen: false
     property bool opening: false
     property bool dashboardActive: false
@@ -123,14 +126,14 @@ Item {
         id: dashboardLoader
         parent: root.barWindow.contentItem
         active: root.dashboardActive
-        visible: root.isOpen
+        visible: root.barVisible && root.isOpen
         // Figlia visuale diretta della PanelWindow: non attraversa più i limiti
         // del pulsante, del RowLayout e della TopBar durante l'hit-testing.
         z: 10
         x: root.dashboardPosition === "left" ? 0
             : root.dashboardPosition === "center" ? (parent.width - width) / 2
             : parent.width - width
-        y: root.settings.barHeight
+        y: root.settings.barAtBottom ? 0 : root.settings.barHeight
         width: root.settings.dashboardWidth + root.settings.dashboardCornerRadius
             * (root.dashboardPosition === "center" ? 2 : 1)
         height: root.settings.dashboardHeight
@@ -151,12 +154,22 @@ Item {
                 dashboardPosition: root.dashboardPosition
                 currentTab: root.dashboardTab
                 onCurrentTabChanged: root.dashboardTab = currentTab
+                onSettingsRequested: {
+                    root.pendingSettingsOpen = false
+                    if (root.settingsController)
+                        root.settingsController.open()
+                    root.closeDashboard()
+                }
                 onCloseAnimationFinished: {
                     root.grabActive = false
                     root.isOpen = false
                     root.opening = false
                     root.dashboardActive = false
                     root.pinned = false
+                    if (root.pendingSettingsOpen && root.settingsController) {
+                        root.pendingSettingsOpen = false
+                        root.settingsController.open()
+                    }
                 }
             }
         }

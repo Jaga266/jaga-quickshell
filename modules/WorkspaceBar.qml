@@ -23,6 +23,20 @@ Row {
         onTriggered: Hyprland.refreshToplevels()
     }
 
+    // Workspace con almeno una finestra urgente. Gli eventi "urgent" di Hyprland
+    // aggiornano la property `urgent` dei singoli Toplevel, ma una `values` di Quickshell
+    // NON viene rivalutata al cambio di una property interna: serve quindi un poll periodico.
+    property var urgentWsIds: []
+    Timer {
+        running: root.monitorIndex === 0
+        interval: 400
+        repeat: true
+        onTriggered: root.urgentWsIds =
+            Hyprland.toplevels.values
+                .filter(w => w.urgent && w.workspace)
+                .map(w => w.workspace.id)
+    }
+
     // Repeater statico: genera SEMPRE 5 capsule (workspace numbering fisso).
     Repeater {
         model: 5
@@ -39,6 +53,9 @@ Row {
 
             // True se questo è il workspace con il focus globale da tastiera (reattivo).
             property bool isActive: Hyprland.focusedWorkspace?.id === wsId
+
+            // True se almeno una finestra di questo workspace è urgente.
+            property bool isUrgent: root.urgentWsIds.includes(wsId)
 
             // Il ProxyWindow della barra a cui appartengo (per ancorare il tooltip). Vedi sotto.
             property var barWindow: QsWindow.window
@@ -98,9 +115,10 @@ Row {
                 anchors.fill: parent
                 radius: height / 2                 // tondo
                 color: {
-                    if (isActive) return root.colors.accent    // workspace attivo -> accent
-                    if (ws) return root.colors.surface1        // workspace con finestre -> surface1
-                    return root.colors.subtext                 // workspace vuoto -> color7
+                    if (isUrgent) return root.colors.accent       // workspace urgente -> accent (ex colore attivo)
+                    if (isActive) return root.colors.surface1     // workspace attivo -> come quelli con finestre
+                    if (ws) return root.colors.surface1           // workspace con finestre -> surface1
+                    return root.colors.subtext                    // workspace vuoto -> color7
                 }
                 Behavior on color { ColorAnimation { duration: 200 } }
             }
