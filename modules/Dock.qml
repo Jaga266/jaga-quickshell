@@ -268,8 +268,11 @@ PanelWindow {
                         width: root.settings.dockIconSize
                         height: width
                         radius: root.settings.dockIconRadius
+                        // Disattivato per evitare il bordo chiaro premoltiplicato
+                        // sui pixel trasparenti della card glass.
+                        antialiasing: false
                         color: root.settings.dockIconBackground
-                            ? (itemMouse.containsMouse ? root.colors.glassHover : root.colors.surface0)
+                            ? (itemMouse.containsMouse ? root.colors.glassHover : root.colors.glass)
                             : "transparent"
                         border.width: itemMouse.pressed ? 1 : 0
                         border.color: root.colors.accent

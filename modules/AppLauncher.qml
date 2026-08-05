@@ -12,6 +12,61 @@ Scope {
     property int monitorIndex: 0
     property bool opened: false
     property bool closing: false
+    property bool keyboardNavigationActive: false
+    property real pointerSceneX: NaN
+    property real pointerSceneY: NaN
+    readonly property real usageHalfLifeMs: 14 * 24 * 60 * 60 * 1000
+
+    PopupScreenSelector {
+        id: screenSelector
+        fallbackMonitorIndex: root.monitorIndex
+    }
+
+    function usageRecords() {
+        try {
+            return JSON.parse(settings.launcherUsageData || "{}")
+        } catch (error) {
+            console.warn("AppLauncher: archivio utilizzi non valido", error)
+            return {}
+        }
+    }
+
+    function usageKey(entry) {
+        return entry ? (entry.id || entry.name || "") : ""
+    }
+
+    function usageScore(entry, records, now) {
+        const record = records[usageKey(entry)]
+        if (!record || !Number.isFinite(record.score) || !Number.isFinite(record.lastUsed))
+            return 0
+        const elapsed = Math.max(0, now - record.lastUsed)
+        return record.score * Math.pow(0.5, elapsed / usageHalfLifeMs)
+    }
+
+    function recordUsage(entry) {
+        const key = usageKey(entry)
+        if (!key) return
+        const now = Date.now()
+        const records = usageRecords()
+        records[key] = {
+            score: usageScore(entry, records, now) + 1,
+            lastUsed: now
+        }
+        settings.launcherUsageData = JSON.stringify(records)
+    }
+
+    function handlePointerEvent(area, index) {
+        const point = area.mapToItem(null, area.mouseX, area.mouseY)
+        const hasPreviousPosition = Number.isFinite(pointerSceneX) && Number.isFinite(pointerSceneY)
+        const pointerMoved = hasPreviousPosition
+            && (Math.abs(point.x - pointerSceneX) > 0.5 || Math.abs(point.y - pointerSceneY) > 0.5)
+        pointerSceneX = point.x
+        pointerSceneY = point.y
+        if (!keyboardNavigationActive || pointerMoved) {
+            keyboardNavigationActive = false
+            selectedIndex = index
+        }
+    }
 
     function toggle() {
         if (opened) close()
@@ -19,10 +74,14 @@ Scope {
     }
 
     function open() {
+        screenSelector.selectFocusedScreen()
         closing = false
         opened = true
         search.text = ""
         selectedIndex = 0
+        keyboardNavigationActive = false
+        pointerSceneX = NaN
+        pointerSceneY = NaN
         Qt.callLater(() => {
             search.forceActiveFocus()
             listResetAnimation.restart()
@@ -38,6 +97,7 @@ Scope {
 
     function launch(entry) {
         if (!entry) return
+        recordUsage(entry)
         entry.execute()
         close()
     }
@@ -45,7 +105,10 @@ Scope {
     property int selectedIndex: 0
     readonly property var applications: {
         DesktopEntries.applications.values.length
+        root.settings.launcherUsageData
         const needle = search.text.trim().toLowerCase()
+        const usage = root.usageRecords()
+        const now = Date.now()
         const entries = DesktopEntries.applications.values
             .filter(entry => !entry.noDisplay)
             .filter(entry => {
@@ -54,7 +117,12 @@ Scope {
                     + (entry.comment || "") + " " + (entry.keywords || []).join(" "))
                     .toLowerCase().includes(needle)
             })
-        entries.sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+        entries.sort((a, b) => {
+            const scoreDifference = root.usageScore(b, usage, now)
+                - root.usageScore(a, usage, now)
+            if (Math.abs(scoreDifference) > 0.000001) return scoreDifference
+            return (a.name || "").localeCompare(b.name || "")
+        })
         return entries
     }
 
@@ -63,12 +131,12 @@ Scope {
     PanelWindow {
         id: window
         visible: root.opened
-        screen: Quickshell.screens[root.monitorIndex]
+        screen: screenSelector.selectedScreen
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: root.monitorIndex === 0
+        WlrLayershell.namespace: screenSelector.selectedScreen === Quickshell.screens[0]
             ? "shell:launcher:primary" : "shell:launcher:extra"
         anchors { top: true; bottom: true; left: true; right: true }
 
@@ -105,15 +173,15 @@ Scope {
                     Layout.fillWidth: true
                     implicitHeight: 48
                     radius: 14
-                    color: root.colors.surface0
+                    color: "transparent"
                     border.width: search.activeFocus ? 1 : 0
-                    border.color: root.colors.accent
+                    border.color: root.colors.surface1
 
                     Text {
-                        anchors { left: parent.left; leftMargin: 15; verticalCenter: parent.verticalCenter }
+                        anchors { left: parent.left; leftMargin: 15; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 }
                         text: "⌕"
                         font.pixelSize: 22
-                        color: root.colors.accent
+                        color: root.colors.surface1
                     }
                     TextInput {
                         id: search
@@ -126,9 +194,11 @@ Scope {
                         font.pixelSize: 14
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Down) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.min(root.applications.length - 1, root.selectedIndex + 1)
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Up) {
+                                root.keyboardNavigationActive = true
                                 root.selectedIndex = Math.max(0, root.selectedIndex - 1)
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -160,6 +230,23 @@ Scope {
                     currentIndex: root.selectedIndex
                     highlightMoveDuration: 70
 
+                    // Keep the launcher list as the only wheel target.  This
+                    // prevents the wheel event from reaching an underlying
+                    // Flickable when the launcher is opened over another
+                    // scrollable surface.
+                    WheelHandler {
+                        blocking: true
+                        onWheel: event => {
+                            if (appList.contentHeight <= appList.height) return
+                            const maximum = appList.contentHeight - appList.height
+                            const delta = event.pixelDelta.y !== 0
+                                ? event.pixelDelta.y : event.angleDelta.y
+                            appList.contentY = Math.max(0, Math.min(maximum,
+                                appList.contentY - delta))
+                            event.accepted = true
+                        }
+                    }
+
                     NumberAnimation {
                         id: listResetAnimation
                         target: appList
@@ -174,19 +261,40 @@ Scope {
                             id: appRow
                             required property int index
                             required property var modelData
+                            readonly property bool hasIcon: Boolean(modelData.icon && modelData.icon.length > 0)
                             width: ListView.view.width
                             height: root.settings.launcherRowHeight
                             radius: 10
-                            color: index === root.selectedIndex || appMouse.containsMouse
+color: index === root.selectedIndex
+                                || (!root.keyboardNavigationActive && appMouse.containsMouse)
                                 ? root.colors.surface1 : "transparent"
                             Behavior on color { ColorAnimation { duration: 100 } }
 
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                 spacing: 10
-                                IconImage {
+                                Item {
                                     Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                                    source: "image://icon/" + (appRow.modelData.icon || "application-x-executable")
+                                    Layout.alignment: Qt.AlignVCenter
+                                    IconImage {
+                                        id: appIcon
+                                        anchors.fill: parent
+                                        visible: appRow.hasIcon && status === Image.Ready
+                                        source: "image://icon/" + appRow.modelData.icon
+                                    }
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        visible: !appRow.hasIcon || appIcon.status !== Image.Ready
+                                        radius: 6
+                                        color: root.colors.glassHover
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "?"
+                                            font.family: root.settings.fontFamily
+                                            font.pixelSize: 12
+                                            color: root.colors.subtext
+                                        }
+                                    }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -200,7 +308,8 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onEntered: root.selectedIndex = index
+                                onEntered: root.handlePointerEvent(appMouse, index)
+                                onPositionChanged: root.handlePointerEvent(appMouse, index)
                                 onClicked: root.launch(appRow.modelData)
                             }
                     }

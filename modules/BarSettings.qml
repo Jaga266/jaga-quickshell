@@ -7,12 +7,15 @@ Settings {
     location: "file://" + Quickshell.statePath("bar-settings.ini")
     category: "QuickshellBar"
     property int barHeight: 36
+    property string barPosition: "top"
+    readonly property bool barAtBottom: barPosition === "bottom"
     property int topMargin: 10
     property int leftMargin: 10
     property int rightMargin: 4
     property int barRadius: 4
     property int contentMargin: 10
     property int itemSpacing: 24
+    property int barIconSpacing: 24
     property real glassOpacity: 0.7
     property int barBorderWidth: 0
     property real barBorderOpacity: 0.08
@@ -33,13 +36,15 @@ Settings {
     property int clockDateSize: 9
     property string barLeftItems: "workspaces"
     property string barCenterItems: "launcher"
-    property string barRightItems: "tray,clock,dashboard"
+    property string barRightItems: "tray,clock,dashboard,menu"
     property string sectionPresetData: "{}"
     property int dashboardWidth: 640
     property int dashboardHeight: 480
     property int dashboardCornerRadius: 10
     property int dashboardCardRadius: 12
     property bool dashboardShowSeconds: false
+    property int bluetoothWidth: 360
+    property int bluetoothHeight: 480
     property int weatherRefreshMinutes: 10
     property string weatherLocation: "Padua"
     property int systemRefreshSeconds: 60
@@ -49,6 +54,10 @@ Settings {
     property int mediaPositionInterval: 500
     property bool mediaDecorations: true
     property bool mediaAnimations: true
+    property int nowPlayingIconSize: 13
+    property int nowPlayingTitleSize: 11
+    property int nowPlayingArtistSize: 10
+    property int bluetoothIconSize: 17
     property int launcherWidth: 580
     property int launcherHeight: 420
     property int launcherRadius: 22
@@ -58,6 +67,24 @@ Settings {
     property int launcherCloseDuration: 180
     property int launcherListResetDuration: 90
     property bool launcherAnimations: true
+    // Archivio interno dei punteggi d'uso dell'App Launcher.
+    property string launcherUsageData: "{}"
+    // Archivio interno degli utilizzi dei dispositivi Bluetooth.
+    property string bluetoothUsageData: "{}"
+    property bool showOsd: true
+    property int osdDuration: 1500
+    property int osdTopOffset: 5
+    property int osdCardHeight: 52
+    property int osdCardRadius: 14
+    property real osdBackgroundOpacity: 0.55
+    property int osdIconSize: 28
+    property int osdBarWidth: 120
+    property int osdBarHeight: 8
+    property int osdLabelSize: 12
+    property int osdSpacing: 10
+    property int osdSlideDuration: 200
+    property int osdFadeDuration: 140
+    property int osdFillDuration: 220
     property int openDuration: 260
     property int closeDuration: 220
     property bool showDock: true
@@ -75,10 +102,18 @@ Settings {
     property int dockAnimationDuration: 280
     property int dockSequentialDelay: 25
 
+    // Settings precedenti potevano salvare l'etichetta tradotta invece del
+    // valore stabile. Normalizzarla qui evita che una modalità sconosciuta
+    // lasci la PanelWindow senza un ancoraggio verticale valido.
+    onBarPositionChanged: {
+        if (barPosition === "Basso") barPosition = "bottom"
+        else if (barPosition !== "top" && barPosition !== "bottom") barPosition = "top"
+    }
+
     readonly property var sectionPresetKeys: ({
         bar: [
-            "barHeight", "topMargin", "leftMargin", "rightMargin", "barRadius",
-            "contentMargin", "itemSpacing", "glassOpacity", "barBorderWidth",
+            "barHeight", "barPosition", "topMargin", "leftMargin", "rightMargin", "barRadius",
+            "contentMargin", "itemSpacing", "barIconSpacing", "glassOpacity", "barBorderWidth",
             "barBorderOpacity"
         ],
         widgets: [
@@ -86,8 +121,9 @@ Settings {
             "showLauncherButton", "launcherButtonSize", "workspaceSpacing",
             "workspaceFocusedWidth", "workspaceOccupiedWidth", "workspaceEmptyWidth",
             "workspaceIndicatorHeight", "trayItemSize", "trayIconSize",
-            "clockTimeSize", "clockDateSize", "barLeftItems", "barCenterItems",
-            "barRightItems"
+            "clockTimeSize", "clockDateSize", "nowPlayingIconSize",
+            "nowPlayingTitleSize", "nowPlayingArtistSize", "barLeftItems",
+            "barCenterItems", "barRightItems"
         ],
         dashboard: [
             "dashboardWidth", "dashboardHeight", "dashboardCornerRadius",
@@ -101,11 +137,20 @@ Settings {
             "launcherOpenDuration", "launcherDropDuration", "launcherCloseDuration",
             "launcherListResetDuration", "launcherAnimations"
         ],
+        osd: [
+            "showOsd", "osdDuration", "osdTopOffset", "osdCardHeight",
+            "osdCardRadius", "osdBackgroundOpacity", "osdIconSize",
+            "osdBarWidth", "osdBarHeight", "osdLabelSize", "osdSpacing",
+            "osdSlideDuration", "osdFadeDuration", "osdFillDuration"
+        ],
         dock: [
             "showDock", "dockItems", "dockIconSize", "dockSpacing",
             "dockPanelHorizontalPadding", "dockBottomMargin", "dockIconRadius",
             "dockScaleFactor", "dockFalloff", "dockIconBackground", "dockAutoHide",
             "dockRevealSize", "dockAnimationDuration", "dockSequentialDelay"
+        ],
+        bluetooth: [
+            "bluetoothWidth", "bluetoothHeight", "bluetoothIconSize"
         ]
     })
 
@@ -171,24 +216,30 @@ Settings {
         }
     }
     function resetDefaults() {
-        barHeight = 36; topMargin = 10; leftMargin = 10; rightMargin = 4
-        barRadius = 4; contentMargin = 10; itemSpacing = 24; glassOpacity = 0.7
+        barHeight = 36; barPosition = "top"; topMargin = 10; leftMargin = 10; rightMargin = 4
+        barRadius = 4; contentMargin = 10; itemSpacing = 24; barIconSpacing = 24; glassOpacity = 0.7
         barBorderWidth = 0; barBorderOpacity = 0.08; fontFamily = "Geist Mono"
         showWorkspaces = true; showTray = true; showClock = true; showLauncherButton = true
         launcherButtonSize = 46; workspaceSpacing = 4; workspaceFocusedWidth = 28
         workspaceOccupiedWidth = 10; workspaceEmptyWidth = 8; workspaceIndicatorHeight = 8
         trayItemSize = 22; trayIconSize = 18; clockTimeSize = 14; clockDateSize = 9
         barLeftItems = "workspaces"; barCenterItems = "launcher"
-        barRightItems = "tray,clock,dashboard"
+        barRightItems = "tray,clock,dashboard,menu"
         dashboardWidth = 640; dashboardHeight = 480
         dashboardCornerRadius = 10; dashboardCardRadius = 12
         dashboardShowSeconds = false; weatherRefreshMinutes = 10
-        weatherLocation = "Padua"; systemRefreshSeconds = 60
-        mediaCardRadius = 16; mediaCoverRadius = 14; mediaCoverSize = 130
+        weatherLocation = "Padua"; systemRefreshSeconds = 60; mediaCardRadius = 16; mediaCoverRadius = 14; mediaCoverSize = 130
         mediaPositionInterval = 500; mediaDecorations = true; mediaAnimations = true
+        nowPlayingIconSize = 13; nowPlayingTitleSize = 11; nowPlayingArtistSize = 10
+        bluetoothIconSize = 17
+        bluetoothWidth = 360; bluetoothHeight = 480
         launcherWidth = 580; launcherHeight = 420; launcherRadius = 22
         launcherRowHeight = 38; launcherOpenDuration = 360; launcherDropDuration = 440
         launcherCloseDuration = 180; launcherListResetDuration = 90; launcherAnimations = true
+        showOsd = true; osdDuration = 1500; osdTopOffset = 5; osdCardHeight = 52
+        osdCardRadius = 14; osdBackgroundOpacity = 0.55; osdIconSize = 28
+        osdBarWidth = 120; osdBarHeight = 8; osdLabelSize = 12; osdSpacing = 10
+        osdSlideDuration = 200; osdFadeDuration = 140; osdFillDuration = 220
         openDuration = 260; closeDuration = 220
         showDock = true
         dockItems = "zen,kitty,org.gnome.Nautilus,spotify,obsidian,steam"

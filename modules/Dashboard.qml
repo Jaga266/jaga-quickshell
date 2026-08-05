@@ -16,6 +16,7 @@ Item {
     id: root
     clip: true
     signal closeAnimationFinished
+    signal settingsRequested
     required property var colors
     required property var settings
     property int monitorIndex: 0
@@ -158,9 +159,28 @@ Item {
     property var partitions: []
     property var dashboardThemes: []
     property int dashboardThemeIndex: 0
+    property string dashboardThemeSearch: ""
+    property bool dashboardThemeKeyboardNavigationActive: false
+    property real dashboardThemePointerSceneX: NaN
+    property real dashboardThemePointerSceneY: NaN
     readonly property var filteredDashboardThemes: {
-        const needle = themeSearch.text.trim().toLowerCase()
+        const needle = dashboardThemeSearch.trim().toLowerCase()
         return needle ? dashboardThemes.filter(theme => theme.name.toLowerCase().includes(needle)) : dashboardThemes
+    }
+
+    function handleDashboardThemePointerEvent(area, index) {
+        const point = area.mapToItem(null, area.mouseX, area.mouseY)
+        const hasPreviousPosition = Number.isFinite(dashboardThemePointerSceneX)
+            && Number.isFinite(dashboardThemePointerSceneY)
+        const pointerMoved = hasPreviousPosition
+            && (Math.abs(point.x - dashboardThemePointerSceneX) > 0.5
+                || Math.abs(point.y - dashboardThemePointerSceneY) > 0.5)
+        dashboardThemePointerSceneX = point.x
+        dashboardThemePointerSceneY = point.y
+        if (!dashboardThemeKeyboardNavigationActive || pointerMoved) {
+            dashboardThemeKeyboardNavigationActive = false
+            dashboardThemeIndex = index
+        }
     }
 
     // Tab della barra di navigazione (fissi): Dashboard, Media, Workspaces.
@@ -192,8 +212,21 @@ Item {
 
     onCurrentTabChanged: {
         if (currentTab === 3) refreshPerformance()
-        if (currentTab === 4 && dashboardThemes.length === 0 && !dashboardThemeListProc.running)
-            dashboardThemeListProc.running = true
+        if (currentTab === 4) {
+            dashboardThemeKeyboardNavigationActive = false
+            dashboardThemePointerSceneX = NaN
+            dashboardThemePointerSceneY = NaN
+            if (dashboardThemes.length === 0 && !dashboardThemeListProc.running)
+                dashboardThemeListProc.running = true
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible) {
+            dashboardThemeKeyboardNavigationActive = false
+            dashboardThemePointerSceneX = NaN
+            dashboardThemePointerSceneY = NaN
+        }
     }
 
     onFilteredDashboardThemesChanged: dashboardThemeIndex = Math.min(
@@ -297,7 +330,7 @@ Item {
     function prepareOpenAnimation() {
         closeAnim.stop()
         openAnim.stop()
-        slideTransform.y = -root.height
+        slideTransform.y = root.settings.barAtBottom ? root.height : -root.height
     }
 
     function playOpenAnimation() {
@@ -322,7 +355,7 @@ Item {
         id: closeAnim
         target: slideTransform
         property: "y"
-        to: -root.height
+            to: root.settings.barAtBottom ? root.height : -root.height
         duration: root.settings.closeDuration
         easing.type: Easing.InCubic
         onFinished: root.closeAnimationFinished()
@@ -333,7 +366,7 @@ Item {
         anchors.fill: parent
         transform: Translate {
             id: slideTransform
-            y: -root.height
+            y: root.settings.barAtBottom ? root.height : -root.height
         }
 
     // ---------- aspetto ----------
@@ -344,6 +377,11 @@ Item {
         id: panelBackground
         anchors.fill: parent
         antialiasing: true
+
+        transform: Scale {
+            origin.y: panelBackground.height / 2
+            yScale: root.settings.barPosition === "bottom" || root.settings.barPosition === "Basso" ? -1 : 1
+        }
 
         readonly property real corner: root.cornerRadius
         readonly property real bodyLeft: root.leftConnector ? root.connectorWidth : 0
@@ -473,7 +511,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.currentTab = 5
+                    onClicked: root.settingsRequested()
                 }
             }
         }
@@ -485,7 +523,9 @@ Item {
             currentIndex: Math.min(root.currentTab, root.tabs.length - 1)
 
             // ============ TAB DASHBOARD ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 0
+                sourceComponent: Component { Item {
                 GridLayout {
                     anchors.fill: parent
                     columns: 2
@@ -497,19 +537,25 @@ Item {
                         Layout.fillWidth: true; Layout.preferredWidth: 390
                         Layout.preferredHeight: 112
                         radius: root.settings.dashboardCardRadius
-                        color: root.colors.surface0
+                        color: root.colors.glass
+                        clip: true
+                        Rectangle {
+                            width: 150; height: 150; radius: 75
+                            anchors { right: parent.right; top: parent.top; rightMargin: -62; topMargin: -70 }
+                            color: Qt.alpha(root.colors.surface1, 0.10)
+                        }
                         RowLayout {
                             anchors { fill: parent; margins: 14 }
                             ColumnLayout {
                                 spacing: 1
                                 Text { text: root.timeStr; font.family: root.settings.fontFamily; font.pixelSize: 38; font.weight: Font.Medium; color: root.colors.text }
-                                Text { text: root.dayName; font.family: root.settings.fontFamily; font.pixelSize: 12; color: root.colors.accent }
+                                Text { text: root.dayName; font.family: root.settings.fontFamily; font.pixelSize: 12; color: root.colors.subtext }
                                 Text { text: root.dateStr; font.family: root.settings.fontFamily; font.pixelSize: 10; color: root.colors.subtext }
                             }
                             Item { Layout.fillWidth: true }
                             Column {
                                 spacing: 2
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "◷"; font.pixelSize: 34; color: root.colors.accent }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "◷"; font.pixelSize: 34; color: root.colors.text }
                                 Text { text: root.settings.dashboardShowSeconds ? "nascondi secondi" : "mostra secondi"; font.family: root.settings.fontFamily; font.pixelSize: 7; color: root.colors.subtext }
                             }
                         }
@@ -521,7 +567,13 @@ Item {
                         Layout.fillWidth: true; Layout.preferredWidth: 190
                         Layout.preferredHeight: 112
                         radius: root.settings.dashboardCardRadius
-                        color: root.colors.surface0
+                        color: root.colors.glass
+                        clip: true
+                        Rectangle {
+                            width: 105; height: 105; radius: 52
+                            anchors { right: parent.right; bottom: parent.bottom; rightMargin: -42; bottomMargin: -44 }
+                            color: Qt.alpha(root.colors.surface1, 0.11)
+                        }
                         ColumnLayout {
                             anchors { fill: parent; margins: 12 }
                             spacing: 1
@@ -530,13 +582,13 @@ Item {
                                 Text { text: root.weatherLoc; elide: Text.ElideRight; Layout.fillWidth: true; font.family: root.settings.fontFamily; font.pixelSize: 10; color: root.colors.subtext }
                                 Text {
                                     text: weatherProc.running ? "↻" : "⟳"
-                                    font.pixelSize: 14; color: root.colors.accent
+                                    font.pixelSize: 14; color: root.colors.text
                                     RotationAnimation on rotation { running: weatherProc.running; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
                                 }
                             }
                             Item { Layout.fillHeight: true }
                             Text { text: root.weatherTemp; font.family: root.settings.fontFamily; font.pixelSize: 25; font.weight: Font.Medium; color: root.colors.text }
-                            Text { text: root.weatherCond; elide: Text.ElideRight; Layout.fillWidth: true; font.family: root.settings.fontFamily; font.pixelSize: 10; color: root.colors.accent }
+                            Text { text: root.weatherCond; elide: Text.ElideRight; Layout.fillWidth: true; font.family: root.settings.fontFamily; font.pixelSize: 10; color: root.colors.subtext }
                         }
                         MouseArea { id: weatherMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.refreshWeather() }
                     }
@@ -544,16 +596,22 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.fillHeight: true
                         Layout.preferredWidth: 390
-                        radius: root.settings.dashboardCardRadius; color: root.colors.surface0
+                        radius: root.settings.dashboardCardRadius; color: root.colors.glass
+                        clip: true
+                        Rectangle {
+                            width: 190; height: 190; radius: 95
+                            anchors { left: parent.left; bottom: parent.bottom; leftMargin: -92; bottomMargin: -96 }
+                            color: Qt.alpha(root.colors.surface1, 0.08)
+                        }
                         Column {
                             anchors.centerIn: parent
                             spacing: 3
                             Row {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 spacing: 8
-                                Text { width: 22; text: "‹"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 18; color: prevMonthMouse.containsMouse ? root.colors.accent : root.colors.subtext; MouseArea { id: prevMonthMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(-1) } }
+                                Text { width: 22; text: "‹"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 18; color: prevMonthMouse.containsMouse ? root.colors.text : root.colors.subtext; MouseArea { id: prevMonthMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(-1) } }
                                 Text { width: 130; horizontalAlignment: Text.AlignHCenter; text: root.monthName; font.family: root.settings.fontFamily; font.pixelSize: 12; font.weight: Font.Medium; color: root.colors.text; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.goToToday() } }
-                                Text { width: 22; text: "›"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 18; color: nextMonthMouse.containsMouse ? root.colors.accent : root.colors.subtext; MouseArea { id: nextMonthMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(1) } }
+                                Text { width: 22; text: "›"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 18; color: nextMonthMouse.containsMouse ? root.colors.text : root.colors.subtext; MouseArea { id: nextMonthMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.changeMonth(1) } }
                             }
                             Row {
                                 spacing: 3
@@ -572,7 +630,7 @@ Item {
                                         width: 24; height: 24; radius: 6
                                         readonly property bool isToday: root.calendarOffset === 0 && modelData === root.now.getDate()
                                         readonly property bool selected: modelData !== 0 && modelData === root.calendarSelectedDay
-                                        color: isToday ? root.colors.accent : selected ? Qt.alpha(root.colors.accent, 0.35) : dayMouse.containsMouse && modelData !== 0 ? root.colors.overlay0 : root.colors.surface1
+                                        color: isToday ? root.colors.surface1 : selected ? root.colors.glassHover : dayMouse.containsMouse && modelData !== 0 ? root.colors.overlay0 : root.colors.surface1
                                         Behavior on color { ColorAnimation { duration: 120 } }
                                         Text { visible: modelData !== 0; anchors.centerIn: parent; text: modelData || ""; font.family: root.settings.fontFamily; font.pixelSize: 10; color: dayCell.isToday ? root.colors.base : root.colors.text }
                                         MouseArea { id: dayMouse; anchors.fill: parent; enabled: modelData !== 0; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: root.calendarSelectedDay = modelData }
@@ -586,13 +644,19 @@ Item {
                         id: systemCard
                         Layout.fillWidth: true; Layout.fillHeight: true
                         Layout.preferredWidth: 190
-                        radius: root.settings.dashboardCardRadius; color: root.colors.surface0
+                        radius: root.settings.dashboardCardRadius; color: root.colors.glass
+                        clip: true
+                        Rectangle {
+                            width: 135; height: 135; radius: 67
+                            anchors { right: parent.right; top: parent.top; rightMargin: -60; topMargin: -55 }
+                            color: Qt.alpha(root.colors.surface1, 0.09)
+                        }
                         ColumnLayout {
                             anchors { fill: parent; margins: 12 }
                             spacing: 5
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: "SISTEMA"; Layout.fillWidth: true; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.Medium; color: root.colors.accent }
+                                Text { text: "SISTEMA"; Layout.fillWidth: true; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.Medium; color: root.colors.subtext }
                                 Text { text: upProc.running ? "↻" : "⟳"; font.pixelSize: 13; color: root.colors.subtext; RotationAnimation on rotation { running: upProc.running; loops: Animation.Infinite; from: 0; to: 360; duration: 800 } }
                             }
                             Item { Layout.fillHeight: true }
@@ -606,10 +670,13 @@ Item {
                         MouseArea { id: systemMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.refreshSystem() }
                     }
                 }
+                } }
             }
 
             // ============ TAB MEDIA (sub-tab per player) ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 1
+                sourceComponent: Component { Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 12
@@ -626,9 +693,9 @@ Item {
                                 readonly property bool selected: root.mediaTabIndex === index
                                 height: 30
                                 radius: 15
-                                color: selected ? Qt.alpha(root.colors.accent, 0.16) : root.colors.glassHover
+                                        color: selected ? root.colors.surface1 : root.colors.glassHover
                                 border.width: selected ? 1 : 0
-                                border.color: Qt.alpha(root.colors.accent, 0.45)
+                                border.color: root.colors.glassBorder
                                 scale: playerMouse.pressed ? 0.96 : playerMouse.containsMouse ? 1.025 : 1
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
@@ -644,7 +711,7 @@ Item {
                                         width: 6; height: 6; radius: 3
                                         visible: modelData.isPlaying
                                         opacity: 1
-                                        color: root.colors.accent
+                                        color: root.colors.text
                                         SequentialAnimation on opacity {
                                             running: modelData.isPlaying
                                             loops: Animation.Infinite
@@ -713,9 +780,12 @@ Item {
                         }
                     }
                 }
+                } }
             }
             // ============ TAB WORKSPACES ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 2
+                sourceComponent: Component { Item {
                 Column {
                     id: wsCol
                     anchors.fill: parent
@@ -726,6 +796,26 @@ Item {
                         text: "Workspaces"
                         font.family: root.settings.fontFamily; font.pixelSize: 11
                         color: root.colors.subtext
+                        visible: false
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: 42
+                        radius: 10
+                        color: root.colors.glass
+                        clip: true
+                        Rectangle {
+                            width: 125; height: 125; radius: 62
+                            anchors { right: parent.right; top: parent.top; rightMargin: -48; topMargin: -42 }
+                            color: Qt.alpha(root.colors.surface1, 0.09)
+                        }
+                        Text {
+                            anchors { left: parent.left; leftMargin: 13; verticalCenter: parent.verticalCenter }
+                            text: "Workspaces"
+                            font.family: root.settings.fontFamily; font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: root.colors.text
+                        }
                     }
 
                     // Un riga per ogni workspace (ordinati per id).
@@ -753,12 +843,20 @@ Item {
                             width: wsCol.width
                             height: 34
                             radius: 8
+                            clip: true
+                            border.width: 1
+                            border.color: root.colors.glassBorder
                             color: {
-                                if (Hyprland.focusedWorkspace?.id === modelData.id) return root.colors.accent
+                                if (Hyprland.focusedWorkspace?.id === modelData.id) return root.colors.surface1
                                 if (mouseArea.containsMouse) return root.colors.surface1
-                                return root.colors.surface0
+                                return root.colors.glass
                             }
                             Behavior on color { ColorAnimation { duration: 120 } }
+                            Rectangle {
+                                width: 76; height: 76; radius: 38
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: -34 }
+                                color: Qt.alpha(root.colors.surface1, 0.07)
+                            }
 
                             Row {
                                 anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
@@ -798,10 +896,13 @@ Item {
                         }
                     }
                 }
+                } }
             }
 
             // ============ TAB PERFORMANCE ==========
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 3
+                sourceComponent: Component { Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 10
@@ -815,20 +916,26 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 108
                             radius: root.settings.dashboardCardRadius
-                            color: root.colors.surface0
+                            color: root.colors.glass
+                            clip: true
+                            Rectangle {
+                                width: 130; height: 130; radius: 65
+                                anchors { right: parent.right; top: parent.top; rightMargin: -55; topMargin: -60 }
+                                color: Qt.alpha(root.colors.surface1, 0.08)
+                            }
                             Column {
                                 anchors { fill: parent; margins: 14 }
                                 spacing: 8
                                 Row {
                                     width: parent.width
-                                    Text { text: "CPU"; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: root.colors.accent }
+                                    Text { text: "CPU"; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: root.colors.text }
                                     Text { width: parent.width - implicitWidth; horizontalAlignment: Text.AlignRight; text: Math.round(root.cpuUsage) + "%"; font.family: root.settings.fontFamily; font.pixelSize: 21; font.weight: Font.DemiBold; color: root.colors.text }
                                 }
                                 Rectangle {
                                     width: parent.width; height: 7; radius: 4; color: root.colors.surface1
                                     Rectangle {
                                         width: parent.width * root.cpuUsage / 100; height: parent.height; radius: 4
-                                        color: root.cpuUsage > 85 ? root.colors.red : root.colors.accent
+                                        color: root.cpuUsage > 85 ? root.colors.red : root.colors.surface1
                                         Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
                                     }
                                 }
@@ -840,13 +947,19 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 108
                             radius: root.settings.dashboardCardRadius
-                            color: root.colors.surface0
+                            color: root.colors.glass
+                            clip: true
+                            Rectangle {
+                                width: 150; height: 150; radius: 75
+                                anchors { left: parent.left; bottom: parent.bottom; leftMargin: -70; bottomMargin: -76 }
+                                color: Qt.alpha(root.colors.surface1, 0.08)
+                            }
                             Column {
                                 anchors { fill: parent; margins: 14 }
                                 spacing: 8
                                 Row {
                                     width: parent.width
-                                    Text { text: "RAM"; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: root.colors.blue }
+                                    Text { text: "RAM"; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: root.colors.surface1 }
                                     Text {
                                         width: parent.width - implicitWidth; horizontalAlignment: Text.AlignRight
                                         text: root.memoryAsUnits
@@ -859,7 +972,7 @@ Item {
                                     width: parent.width; height: 7; radius: 4; color: root.colors.surface1
                                     Rectangle {
                                         width: parent.width * (root.memoryTotal > 0 ? root.memoryUsed / root.memoryTotal : 0)
-                                        height: parent.height; radius: 4; color: root.colors.blue
+                                        height: parent.height; radius: 4; color: root.colors.surface1
                                         Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
                                     }
                                 }
@@ -872,7 +985,7 @@ Item {
                     Text {
                         text: "PARTIZIONI"
                         font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold
-                        color: root.colors.accent
+                        color: root.colors.text
                     }
 
                     Flickable {
@@ -897,7 +1010,7 @@ Item {
                                     width: partitionColumn.width
                                     height: 55
                                     radius: 10
-                                    color: root.colors.surface0
+                                    color: root.colors.glass
 
                                     Column {
                                         anchors { fill: parent; margins: 9 }
@@ -919,10 +1032,13 @@ Item {
                         }
                     }
                 }
+                } }
             }
 
             // ============ TAB THEMES ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 4
+                sourceComponent: Component { Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 10
@@ -931,33 +1047,45 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 40
                         radius: 10
-                        color: root.colors.surface0
+                        color: root.colors.glass
+                        clip: true
+                        Rectangle {
+                            width: 110; height: 110; radius: 55
+                            anchors { right: parent.right; top: parent.top; rightMargin: -44; topMargin: -35 }
+                            color: Qt.alpha(root.colors.surface1, 0.09)
+                        }
                         border.width: themeSearch.activeFocus ? 1 : 0
-                        border.color: root.colors.accent
+                        border.color: root.colors.glassBorder
 
                         Text {
                             anchors { left: parent.left; leftMargin: 13; verticalCenter: parent.verticalCenter }
                             text: "◈"
                             font.pixelSize: 16
-                            color: root.colors.accent
+                            color: root.colors.text
                         }
                         TextInput {
                             id: themeSearch
                             anchors { left: parent.left; right: parent.right; leftMargin: 42; rightMargin: 12; verticalCenter: parent.verticalCenter }
                             clip: true
                             color: root.colors.text
-                            selectionColor: root.colors.accent
+                            selectionColor: root.colors.surface1
                             selectedTextColor: root.colors.base
                             font.family: root.settings.fontFamily
                             font.pixelSize: 11
+                            text: root.dashboardThemeSearch
+                            onTextChanged: root.dashboardThemeSearch = text
                             Keys.onPressed: event => {
                                 if (event.key === Qt.Key_Down) {
+                                    root.dashboardThemeKeyboardNavigationActive = true
                                     root.dashboardThemeIndex = Math.min(root.filteredDashboardThemes.length - 1, root.dashboardThemeIndex + 3); event.accepted = true
                                 } else if (event.key === Qt.Key_Up) {
+                                    root.dashboardThemeKeyboardNavigationActive = true
                                     root.dashboardThemeIndex = Math.max(0, root.dashboardThemeIndex - 3); event.accepted = true
                                 } else if (event.key === Qt.Key_Right) {
+                                    root.dashboardThemeKeyboardNavigationActive = true
                                     root.dashboardThemeIndex = Math.min(root.filteredDashboardThemes.length - 1, root.dashboardThemeIndex + 1); event.accepted = true
                                 } else if (event.key === Qt.Key_Left) {
+                                    root.dashboardThemeKeyboardNavigationActive = true
                                     root.dashboardThemeIndex = Math.max(0, root.dashboardThemeIndex - 1); event.accepted = true
                                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                     root.applyDashboardTheme(root.filteredDashboardThemes[root.dashboardThemeIndex]); event.accepted = true
@@ -991,9 +1119,9 @@ Item {
                             width: GridView.view.cellWidth - 5
                             height: GridView.view.cellHeight - 5
                             radius: root.settings.dashboardCardRadius
-                            color: root.colors.surface0
+                            color: root.colors.glass
                             border.width: index === root.dashboardThemeIndex ? 2 : 0
-                            border.color: root.colors.accent
+                            border.color: root.colors.glassBorder
 
                             ClippingRectangle {
                                 anchors { fill: parent; margins: 6 }
@@ -1003,12 +1131,14 @@ Item {
                                     anchors.fill: parent
                                     source: dashboardThemeCard.modelData.preview
                                     asynchronous: true
+                                    cache: false
+                                    sourceSize: Qt.size(width, height)
                                     fillMode: Image.PreserveAspectCrop
                                 }
                                 Rectangle {
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                     height: 28
-                                    color: Qt.rgba(0, 0, 0, 0.68)
+                                    color: root.colors.scrim
                                     Text {
                                         anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                         text: dashboardThemeCard.modelData.name
@@ -1021,10 +1151,12 @@ Item {
                                 }
                             }
                             MouseArea {
+                                id: dashboardThemeMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onEntered: root.dashboardThemeIndex = index
+                                onEntered: root.handleDashboardThemePointerEvent(dashboardThemeMouse, index)
+                                onPositionChanged: root.handleDashboardThemePointerEvent(dashboardThemeMouse, index)
                                 onClicked: root.applyDashboardTheme(dashboardThemeCard.modelData)
                             }
                         }
@@ -1039,10 +1171,13 @@ Item {
                         }
                     }
                 }
+                } }
             }
 
             // ============ TAB SETTINGS ============
-            Item {
+            Loader {
+                active: root.visible && root.currentTab === 5
+                sourceComponent: Component { Item {
                 Flickable {
                     anchors.fill: parent
                     contentHeight: settingsColumn.implicitHeight
@@ -1054,16 +1189,57 @@ Item {
                         width: parent.width
                         spacing: 8
 
+                        Rectangle {
+                            width: settingsColumn.width
+                            height: 42
+                            radius: 10
+                            color: root.colors.glass
+                            clip: true
+                            Rectangle {
+                                width: 120; height: 120; radius: 60
+                                anchors { left: parent.left; top: parent.top; leftMargin: -54; topMargin: -44 }
+                                color: Qt.alpha(root.colors.surface1, 0.08)
+                            }
+                            Text {
+                                anchors { left: parent.left; leftMargin: 13; verticalCenter: parent.verticalCenter }
+                                text: "Aspetto e geometria"
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: root.colors.text
+                            }
+                        }
+
                         Text {
-                            text: "Aspetto e geometria"
+                            visible: false
                             font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium
-                            color: root.colors.accent
+                            color: root.colors.text
                         }
 
                         BarLayoutEditor {
                             width: settingsColumn.width
                             colors: root.colors
                             settings: root.settings
+                        }
+
+                        Rectangle {
+                            width: settingsColumn.width
+                            height: 58
+                            radius: 10
+                            color: root.colors.glass
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; top: parent.top; topMargin: 9 }
+                                text: "Posizione barra"
+                                font.family: root.settings.fontFamily; font.pixelSize: 9
+                                color: root.colors.text
+                            }
+                            ComboBox {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
+                                height: 28
+                                model: ["Alto", "Basso"]
+                                currentIndex: root.settings.barAtBottom ? 1 : 0
+                                onActivated: selectedIndex => root.settings.barPosition = selectedIndex === 1 ? "bottom" : "top"
+                            }
                         }
 
                         Repeater {
@@ -1076,7 +1252,7 @@ Item {
                                 { label: "Raggio raccordo dashboard", key: "dashboardCornerRadius", from: 4, to: 28, step: 1, suffix: " px" },
                                 { label: "Raggio card dashboard", key: "dashboardCardRadius", from: 0, to: 24, step: 1, suffix: " px" },
                                 { label: "Padding interno", key: "contentMargin", from: 4, to: 24, step: 1, suffix: " px" },
-                                { label: "Spaziatura widget", key: "itemSpacing", from: 4, to: 36, step: 1, suffix: " px" },
+                                { label: "Spazio tra icone barra", key: "barIconSpacing", from: 0, to: 40, step: 1, suffix: " px" },
                                 { label: "Spessore bordo", key: "barBorderWidth", from: 0, to: 3, step: 1, suffix: " px" },
                                 { label: "Opacità bordo", key: "barBorderOpacity", from: 0, to: 0.35, step: 0.01, suffix: "", percent: true },
                                 { label: "Opacità barra", key: "glassOpacity", from: 0.1, to: 1, step: 0.05, suffix: "", percent: true },
@@ -1090,11 +1266,15 @@ Item {
                                 { label: "Dimensione icona tray", key: "trayIconSize", from: 12, to: 28, step: 1, suffix: " px" },
                                 { label: "Dimensione ora", key: "clockTimeSize", from: 9, to: 22, step: 1, suffix: " px" },
                                 { label: "Dimensione data", key: "clockDateSize", from: 7, to: 16, step: 1, suffix: " px" },
+                                { label: "Icona now playing", key: "nowPlayingIconSize", from: 9, to: 20, step: 1, suffix: " px" },
+                                { label: "Titolo now playing", key: "nowPlayingTitleSize", from: 8, to: 18, step: 1, suffix: " px" },
+                                { label: "Artista now playing", key: "nowPlayingArtistSize", from: 7, to: 16, step: 1, suffix: " px" },
+                                { label: "Icona bluetooth", key: "bluetoothIconSize", from: 11, to: 24, step: 1, suffix: " px" },
                             ]
                             delegate: Rectangle {
                                 required property var modelData
                                 width: settingsColumn.width; height: 48; radius: 9
-                                color: root.colors.surface0
+                                color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: modelData.label
@@ -1113,9 +1293,9 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.accent
-                                    palette.highlight: root.colors.accent
-                                    palette.button: root.colors.surface1
+                                    palette.accent: root.colors.surface1
+                                    palette.highlight: root.colors.surface1
+                                    palette.button: root.colors.glassHover
                                 }
                             }
                         }
@@ -1123,14 +1303,10 @@ Item {
                         Text {
                             text: "Widget"
                             font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium
-                            color: root.colors.accent
+                            color: root.colors.text
                         }
                         Repeater {
                             model: [
-                                { label: "Workspace", key: "showWorkspaces" },
-                                { label: "System tray", key: "showTray" },
-                                { label: "Orologio", key: "showClock" },
-                                { label: "Pulsante launcher", key: "showLauncherButton" },
                                 { label: "Secondi nella dashboard", key: "dashboardShowSeconds" },
                                 { label: "Decorazioni Media", key: "mediaDecorations" },
                                 { label: "Animazioni Media", key: "mediaAnimations" },
@@ -1139,7 +1315,7 @@ Item {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: settingsColumn.width; height: 42; radius: 9
-                                color: root.colors.surface0
+                                color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: modelData.label
@@ -1148,8 +1324,8 @@ Item {
                                 Switch {
                                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                     checked: root.settings[modelData.key]
-                                    palette.accent: root.colors.accent
-                                    palette.highlight: root.colors.accent
+                                    palette.accent: root.colors.surface1
+                                    palette.highlight: root.colors.surface1
                                     onToggled: root.settings[modelData.key] = checked
                                 }
                             }
@@ -1158,11 +1334,11 @@ Item {
                         Text {
                             text: "Dashboard e animazioni"
                             font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium
-                            color: root.colors.accent
+                            color: root.colors.text
                         }
                         Rectangle {
                             width: settingsColumn.width; height: 48; radius: 9
-                            color: root.colors.surface0
+                            color: root.colors.glass
                             Text {
                                 anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                 text: "Località meteo"
@@ -1200,7 +1376,7 @@ Item {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: settingsColumn.width; height: 48; radius: 9
-                                color: root.colors.surface0
+                                color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: modelData.label
@@ -1219,9 +1395,85 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.accent
-                                    palette.highlight: root.colors.accent
-                                    palette.button: root.colors.surface1
+                                    palette.accent: root.colors.surface1
+                                    palette.highlight: root.colors.surface1
+                                    palette.button: root.colors.glassHover
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: "OSD"
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: root.colors.text
+                        }
+                        Rectangle {
+                            width: settingsColumn.width; height: 42; radius: 9
+                            color: root.colors.glass
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                                text: "Mostra OSD"
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 10
+                                color: root.colors.text
+                            }
+                            Switch {
+                                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                checked: root.settings.showOsd
+                                palette.accent: root.colors.surface1
+                                palette.highlight: root.colors.surface1
+                                onToggled: root.settings.showOsd = checked
+                            }
+                        }
+                        Repeater {
+                            model: [
+                                { label: "Durata visualizzazione", key: "osdDuration", from: 300, to: 5000, step: 100, suffix: " ms" },
+                                { label: "Distanza dalla barra", key: "osdTopOffset", from: 0, to: 80, step: 1, suffix: " px" },
+                                { label: "Altezza card", key: "osdCardHeight", from: 38, to: 90, step: 1, suffix: " px" },
+                                { label: "Raggio card", key: "osdCardRadius", from: 0, to: 30, step: 1, suffix: " px" },
+                                { label: "Opacità sfondo", key: "osdBackgroundOpacity", from: 0.1, to: 1, step: 0.05, percent: true },
+                                { label: "Dimensione icona", key: "osdIconSize", from: 16, to: 32, step: 1, suffix: " px" },
+                                { label: "Larghezza barra", key: "osdBarWidth", from: 60, to: 300, step: 5, suffix: " px" },
+                                { label: "Altezza barra", key: "osdBarHeight", from: 2, to: 20, step: 1, suffix: " px" },
+                                { label: "Dimensione valore", key: "osdLabelSize", from: 8, to: 18, step: 1, suffix: " px" },
+                                { label: "Spaziatura contenuto", key: "osdSpacing", from: 2, to: 24, step: 1, suffix: " px" },
+                                { label: "Animazione entrata", key: "osdSlideDuration", from: 0, to: 800, step: 10, suffix: " ms" },
+                                { label: "Dissolvenza", key: "osdFadeDuration", from: 0, to: 800, step: 10, suffix: " ms" },
+                                { label: "Riempimento barra", key: "osdFillDuration", from: 0, to: 800, step: 10, suffix: " ms" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: settingsColumn.width; height: 48; radius: 9
+                                color: root.colors.glass
+                                Text {
+                                    anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                                    text: modelData.label
+                                    font.family: root.settings.fontFamily
+                                    font.pixelSize: 10
+                                    color: root.colors.text
+                                }
+                                Text {
+                                    anchors { right: osdSlider.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                    text: modelData.percent
+                                        ? Math.round(osdSlider.value * 100) + "%"
+                                        : Math.round(osdSlider.value) + (modelData.suffix || "")
+                                    font.family: root.settings.fontFamily
+                                    font.pixelSize: 9
+                                    color: root.colors.subtext
+                                }
+                                Slider {
+                                    id: osdSlider
+                                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                    width: 180
+                                    from: modelData.from; to: modelData.to; stepSize: modelData.step
+                                    value: root.settings[modelData.key]
+                                    wheelEnabled: false
+                                    onMoved: root.settings[modelData.key] = value
+                                    palette.accent: root.colors.surface1
+                                    palette.highlight: root.colors.surface1
+                                    palette.button: root.colors.glassHover
                                 }
                             }
                         }
@@ -1229,7 +1481,7 @@ Item {
                         Text {
                             text: "Dock"
                             font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium
-                            color: root.colors.accent
+                            color: root.colors.text
                         }
                         DockAppSelector {
                             width: settingsColumn.width
@@ -1245,7 +1497,7 @@ Item {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: settingsColumn.width; height: 42; radius: 9
-                                color: root.colors.surface0
+                                color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: modelData.label
@@ -1255,8 +1507,8 @@ Item {
                                 Switch {
                                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                     checked: root.settings[modelData.key]
-                                    palette.accent: root.colors.accent
-                                    palette.highlight: root.colors.accent
+                                    palette.accent: root.colors.surface1
+                                    palette.highlight: root.colors.surface1
                                     onToggled: root.settings[modelData.key] = checked
                                 }
                             }
@@ -1277,7 +1529,7 @@ Item {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: settingsColumn.width; height: 48; radius: 9
-                                color: root.colors.surface0
+                                color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: modelData.label
@@ -1300,9 +1552,9 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.accent
-                                    palette.highlight: root.colors.accent
-                                    palette.button: root.colors.surface1
+                                    palette.accent: root.colors.surface1
+                                    palette.highlight: root.colors.surface1
+                                    palette.button: root.colors.glassHover
                                 }
                             }
                         }
@@ -1312,7 +1564,7 @@ Item {
                             font.family: root.settings.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: root.colors.accent
+                            color: root.colors.text
                         }
                         Repeater {
                             model: [
@@ -1320,6 +1572,7 @@ Item {
                                 { key: "widgets", title: "Widget" },
                                 { key: "dashboard", title: "Dashboard" },
                                 { key: "launcher", title: "Launcher" },
+                                { key: "osd", title: "OSD" },
                                 { key: "dock", title: "Dock" }
                             ]
                             delegate: SettingsProfiles {
@@ -1339,6 +1592,7 @@ Item {
                         }
                     }
                 }
+                } }
             }
         }
     }

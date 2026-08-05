@@ -11,7 +11,15 @@ Scope {
     property int monitorIndex: 0
     property bool opened: false
     property bool closing: false
+    property bool keyboardNavigationActive: false
+    property real pointerSceneX: NaN
+    property real pointerSceneY: NaN
     property int selectedIndex: 0
+
+    PopupScreenSelector {
+        id: screenSelector
+        fallbackMonitorIndex: root.monitorIndex
+    }
 
     readonly property var actions: [
         { label: "Spegni", description: "Arresta il sistema", icon: "⏻", command: ["systemctl", "poweroff"], danger: true },
@@ -21,10 +29,27 @@ Scope {
         { label: "Blocca schermo", description: "Avvia Hyprlock", icon: "▣", command: ["hyprlock"], danger: false }
     ]
 
+    function handlePointerEvent(area, index) {
+        const point = area.mapToItem(null, area.mouseX, area.mouseY)
+        const hasPreviousPosition = Number.isFinite(pointerSceneX) && Number.isFinite(pointerSceneY)
+        const pointerMoved = hasPreviousPosition
+            && (Math.abs(point.x - pointerSceneX) > 0.5 || Math.abs(point.y - pointerSceneY) > 0.5)
+        pointerSceneX = point.x
+        pointerSceneY = point.y
+        if (!keyboardNavigationActive || pointerMoved) {
+            keyboardNavigationActive = false
+            selectedIndex = index
+        }
+    }
+
     function toggle() { opened ? close() : open() }
     function open() {
+        screenSelector.selectFocusedScreen()
         closing = false
         selectedIndex = 0
+        keyboardNavigationActive = false
+        pointerSceneX = NaN
+        pointerSceneY = NaN
         opened = true
         Qt.callLater(() => {
             keyHandler.forceActiveFocus()
@@ -47,12 +72,12 @@ Scope {
 
     PanelWindow {
         visible: root.opened
-        screen: Quickshell.screens[root.monitorIndex]
+        screen: screenSelector.selectedScreen
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: root.monitorIndex === 0
+        WlrLayershell.namespace: screenSelector.selectedScreen === Quickshell.screens[0]
             ? "shell:power:primary" : "shell:power:extra"
         anchors { top: true; bottom: true; left: true; right: true }
 
@@ -84,9 +109,11 @@ Scope {
                 focus: true
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Down) {
+                        root.keyboardNavigationActive = true
                         root.selectedIndex = Math.min(root.actions.length - 1, root.selectedIndex + 1)
                         event.accepted = true
                     } else if (event.key === Qt.Key_Up) {
+                        root.keyboardNavigationActive = true
                         root.selectedIndex = Math.max(0, root.selectedIndex - 1)
                         event.accepted = true
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -108,15 +135,15 @@ Scope {
                         spacing: 11
                         Rectangle {
                             implicitWidth: 38; implicitHeight: 38; radius: 12
-                            color: Qt.alpha(root.colors.accent, 0.17)
+                            color: Qt.alpha(root.colors.surface1, 0.45)
                             Text {
                                 anchors.fill: parent
                                 text: "⏻"
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                                 font.family: "Symbols Nerd Font Mono"
-                                font.pixelSize: 19
-                                color: root.colors.accent
+                                font.pixelSize: 21
+                                color: root.colors.surface1
                             }
                         }
                         ColumnLayout {
@@ -144,9 +171,10 @@ Scope {
                                 Layout.fillWidth: true
                                 implicitHeight: 57
                                 radius: 12
-                                readonly property bool active: index === root.selectedIndex || actionMouse.containsMouse
-                                color: active ? root.colors.accent : root.colors.surface0
-                                border.width: index === root.selectedIndex ? 1 : 0
+                                readonly property bool active: index === root.selectedIndex
+                                    || (!root.keyboardNavigationActive && actionMouse.containsMouse)
+                                color: active ? root.colors.surface1 : "transparent"
+                                border.width: 0
                                 border.color: modelData.danger ? root.colors.red : root.colors.accent
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -154,10 +182,10 @@ Scope {
                                     anchors { fill: parent; leftMargin: 13; rightMargin: 13 }
                                     spacing: 12
                                     Rectangle {
-                                        implicitWidth: 34; implicitHeight: 34; radius: 10
+                                        implicitWidth: 36; implicitHeight: 36; radius: 10
                                         Layout.alignment: Qt.AlignVCenter
                                         color: actionRow.active ? Qt.alpha(root.colors.base, 0.20)
-                                            : Qt.alpha(actionRow.modelData.danger ? root.colors.red : root.colors.accent, 0.13)
+                                            : Qt.alpha(root.colors.surface1, 0.45)
                                         Text {
                                             anchors.fill: parent
                                             anchors.horizontalCenterOffset: actionRow.modelData.iconOffsetX || 0
@@ -165,9 +193,8 @@ Scope {
                                             horizontalAlignment: Text.AlignHCenter
                                             verticalAlignment: Text.AlignVCenter
                                             font.family: "Symbols Nerd Font Mono"
-                                            font.pixelSize: 16
-                                            color: actionRow.active ? root.colors.base
-                                                : (actionRow.modelData.danger ? root.colors.red : root.colors.accent)
+                                            font.pixelSize: 19
+                                            color: actionRow.active ? root.colors.base : root.colors.surface1
                                         }
                                     }
                                     ColumnLayout {
@@ -197,7 +224,8 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: root.selectedIndex = index
+                                    onEntered: root.handlePointerEvent(actionMouse, index)
+                                    onPositionChanged: root.handlePointerEvent(actionMouse, index)
                                     onClicked: root.execute(actionRow.modelData)
                                 }
                             }

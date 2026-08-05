@@ -57,7 +57,7 @@ Item {
         anchors { top: parent.top; left: parent.left; right: parent.right }
         height: 270
         radius: 11
-        color: root.colors.surface0
+        color: root.colors.glass
 
         TextField {
             id: searchField
@@ -89,7 +89,7 @@ Item {
                     anchors { fill: parent; margins: 2 }
                     radius: 8
                     color: appDelegate.isSelected
-                        ? Qt.alpha(root.colors.accent, 0.16)
+                        ? root.colors.surface1
                         : appMouse.containsMouse ? root.colors.glassHover : "transparent"
                     Row {
                         anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -109,7 +109,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: appDelegate.isSelected ? "✓" : "+"
                             horizontalAlignment: Text.AlignHCenter
-                            color: appDelegate.isSelected ? root.colors.accent : root.colors.subtext
+                            color: appDelegate.isSelected ? root.colors.base : root.colors.subtext
                         }
                     }
                     MouseArea {
@@ -129,7 +129,7 @@ Item {
         anchors { top: applicationPicker.bottom; left: parent.left; right: parent.right; topMargin: 8 }
         height: 112
         radius: 11
-        color: root.colors.surface0
+        color: root.colors.glass
 
         Text {
             anchors { top: parent.top; left: parent.left; topMargin: 8; leftMargin: 11 }
@@ -137,7 +137,7 @@ Item {
             font.family: root.settings.fontFamily
             font.pixelSize: 9
             font.weight: Font.Medium
-            color: root.colors.accent
+            color: root.colors.text
         }
 
         Flickable {
@@ -168,7 +168,7 @@ Item {
                         color: chipMouse.containsMouse || Drag.active
                             ? root.colors.surface1 : root.colors.glassHover
                         border.width: Drag.active || chipDrop.containsDrag ? 1 : 0
-                        border.color: root.colors.accent
+                        border.color: root.colors.glassBorder
                         z: Drag.active ? 100 : 1
 
                         Drag.active: chipMouse.drag.active

@@ -38,7 +38,9 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 72
                     radius: 11
-                    color: root.colors.surface0
+                    color: root.colors.glass
+                    border.width: 1
+                    border.color: root.colors.glassBorder
 
                     ColumnLayout {
                         anchors { fill: parent; margins: 8 }
@@ -66,7 +68,7 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true; implicitHeight: 25; radius: 7
                                 color: saveMouse.containsMouse ? root.colors.surface1 : root.colors.glassHover
-                                Text { anchors.centerIn: parent; text: "Salva"; font.family: root.settings.fontFamily; font.pixelSize: 8; color: root.colors.accent }
+                                Text { anchors.centerIn: parent; text: "Salva"; font.family: root.settings.fontFamily; font.pixelSize: 8; color: root.colors.text }
                                 MouseArea {
                                     id: saveMouse
                                     anchors.fill: parent

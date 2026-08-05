@@ -1,91 +1,125 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.SystemTray   // SystemTray.items (le app che entrano nella tray)
-import Quickshell.Widgets               // IconImage, QsMenuAnchor
+import Quickshell.Services.SystemTray
+import Quickshell.Widgets
 
-// System tray: un'icona per ogni app che usa il protocollo StatusNotifier (es. network, volume, ...).
-Row {
+// Segmento dinamico della barra che contiene le app StatusNotifier.
+Item {
     id: root
     required property var colors
     required property var settings
-    spacing: 2
+    required property var barWindow
+    property var bluetoothLauncherController: null
+    property var audioLauncherController: null
+    property bool showTray: true
+    property string zonePosition: "right"
+    readonly property bool hasItems: SystemTray.items.values.length > 0
 
-    // Un elemento per ogni voce della tray (reagisce a ingressi/uscite delle app).
-    Repeater {
-        model: SystemTray.items
+    readonly property color barBackground: Qt.rgba(
+        root.colors.glass.r,
+        root.colors.glass.g,
+        root.colors.glass.b,
+        root.colors.glass.a * root.settings.glassOpacity)
+    readonly property int segmentPadding: 7
 
-        delegate: Item {
-            required property var modelData   // la voce della tray (icon, menu, activate, ...)
-            width: root.settings.trayItemSize
-            height: root.settings.trayItemSize
+    function trayIdentity(entry) {
+        return [entry.title, entry.tooltipTitle, entry.icon].join(" ").toLowerCase()
+    }
 
-            // Sfondo arrotondato che appare solo al hover.
-            Rectangle {
-                anchors.fill: parent
-                radius: 6
-                color: parentMouse.containsMouse ? root.colors.glassHover : "transparent"
-                Behavior on color { ColorAnimation { duration: 150 } }
-            }
+    function openIndependentPanel(entry) {
+        const identity = root.trayIdentity(entry)
+        if ((identity.includes("bluetooth") || identity.includes("blueman") || identity.includes("bluez"))
+                && root.bluetoothLauncherController) {
+            root.bluetoothLauncherController.open()
+            return true
+        }
+        if ((identity.includes("audio") || identity.includes("volume") || identity.includes("pulse")
+                || identity.includes("pipewire") || identity.includes("speaker") || identity.includes("sound"))
+                && root.audioLauncherController) {
+            root.audioLauncherController.open()
+            return true
+        }
+        return false
+    }
 
-            // L'icona dell'app.
-            IconImage {
-                anchors.centerIn: parent
-                width: Math.min(root.settings.trayIconSize, root.settings.trayItemSize)
-                height: width
-                source: modelData.icon
-            }
+    implicitWidth: trayRow.implicitWidth + root.segmentPadding * 2
+    implicitHeight: root.settings.barHeight
+    visible: root.showTray && root.hasItems
 
-            // Gestione input.
-            MouseArea {
-                id: parentMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    Rectangle {
+        id: segmentBackground
+        anchors.fill: parent
+        color: "transparent"
+        topLeftRadius: root.zonePosition === "left" ? root.settings.barRadius : 0
+        bottomLeftRadius: root.zonePosition === "left" ? root.settings.barRadius : 0
+        topRightRadius: root.zonePosition === "right" ? root.settings.barRadius : 0
+        bottomRightRadius: root.zonePosition === "right" ? root.settings.barRadius : 0
+    }
 
-                onClicked: (mouse) => {
-                    // Sinistro: attiva l'app a meno che non voglia solo il menu.
-                    if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
-                        modelData.activate()
-                    } else if (modelData.hasMenu) {
-                        trayMenu.open()     // destro (o sinistro solo-menu): apre il menu contestuale
+    Row {
+        id: trayRow
+        anchors {
+            left: parent.left
+            right: parent.right
+            verticalCenter: parent.verticalCenter
+            leftMargin: root.segmentPadding
+            rightMargin: root.segmentPadding
+        }
+        spacing: 2
+        z: 1
+
+        Repeater {
+            model: SystemTray.items
+
+            delegate: Item {
+                required property var modelData
+                width: root.settings.trayItemSize
+                height: root.settings.trayItemSize
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 6
+                    color: iconMouse.containsMouse ? root.colors.glassHover : "transparent"
+                    Behavior on color { ColorAnimation { duration: 150 } }
+                }
+
+                IconImage {
+                    anchors.centerIn: parent
+                    width: Math.min(root.settings.trayIconSize, root.settings.trayItemSize)
+                    height: width
+                    source: modelData.icon
+                }
+
+                MouseArea {
+                    id: iconMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton && root.openIndependentPanel(modelData))
+                            return
+                        if (mouse.button === Qt.LeftButton && !modelData.onlyMenu) {
+                            modelData.activate()
+                        } else if (modelData.hasMenu) {
+                            customTrayMenu.openMenu()
+                        }
+                    }
+                    onWheel: wheel => modelData.scroll(wheel.angleDelta.y > 0 ? 1 : -1, false)
+
+                    TrayMenu {
+                        id: customTrayMenu
+                        menu: modelData.menu
+                        colors: root.colors
+                        settings: root.settings
+                        hostWindow: root.barWindow
+                        anchorItem: parent
                     }
                 }
-                // Rotellina: scorre (es. volume/notifiche delle app che lo supportano).
-                onWheel: (wheel) => modelData.scroll(wheel.angleDelta.y > 0 ? 1 : -1, false)
 
-                // Menu contestuale dell'app, ancorato sotto l'icona.
-                QsMenuAnchor {
-                    id: trayMenu
-                    menu: modelData.menu
-                    anchor.item: parent
-                    anchor.edges: Edges.Bottom
-                    anchor.gravity: Edges.Bottom
-                }
-            }
-
-            // Tooltip nativo della tray (testo dell'app), mostrato al hover sopra l'icona.
-            Rectangle {
-                id: tooltip
-                visible: parentMouse.containsMouse && tooltipLabel.text !== ""
-                anchors { bottom: parent.top; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }
-                width: tooltipLabel.width + 16
-                height: tooltipLabel.height + 8
-                radius: 6
-                color: root.colors.surface1
-                border.color: root.colors.overlay0
-                border.width: 1
-                z: 100                          // sopra qualsiasi cosa
-
-                Text {
-                    id: tooltipLabel
-                    anchors.centerIn: parent
-                    text: modelData.tooltipTitle !== "" ? modelData.tooltipTitle : modelData.title
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 10
-                    color: root.colors.text
-                }
             }
         }
+
     }
 }
