@@ -96,7 +96,9 @@ Item {
             : parent.width - width
         // Come il menu generale: il loader è già sul bordo della barra;
         // lo slide interno fa emergere il pannello verso l'esterno.
-        y: root.settings.barAtBottom ? 0 : root.settings.barHeight
+        y: root.settings.barAtBottom
+            ? parent.height - root.settings.barHeight - height
+            : root.settings.barHeight
         width: root.settings.launcherWidth + root.settings.dashboardCornerRadius
             * (root.panelPosition === "center" ? 2 : 1)
         height: root.settings.launcherHeight

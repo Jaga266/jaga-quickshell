@@ -8,7 +8,7 @@
 - `Dashboard.qml` for Dashboard, Media, Workspaces, Performance, and Settings pages.
 - `MediaPanel.qml` for the active MPRIS player card.
 - `AppLauncherButton.qml` and `AppLauncher.qml` for the centered application launcher.
-- `ClipboardButton.qml` and `ClipboardLauncher.qml` for the `cliphist` clipboard picker.
+- `ClipboardLauncher.qml` for the `cliphist` clipboard picker.
 - `ThemeLauncher.qml` for the Quickshell replacement of the Rofi theme selector.
 - `SettingsLauncher.qml` for the standalone categorized settings window (`SUPER+,`).
 - `PowerMenu.qml` for session actions; never execute an action during visual validation.

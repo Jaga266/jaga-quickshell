@@ -68,8 +68,8 @@ Item {
             readonly property real bodyRight: width - (root.rightConnector ? root.connectorWidth : 0)
             ShapePath {
                 fillColor: root.colors.glass
-                strokeColor: root.colors.glassBorder
-                strokeWidth: 1
+                strokeColor: "transparent"
+                strokeWidth: 0
                 startX: panelBackground.bodyLeft
                 startY: 0
                 PathLine { x: root.leftConnector ? 0 : panelBackground.bodyLeft; y: 0 }

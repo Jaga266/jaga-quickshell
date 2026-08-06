@@ -28,7 +28,6 @@ Item {
     readonly property bool menuOpen: menuButton ? menuButton.isOpen : false
     readonly property Item menuItem: menuButton ? menuButton.menuItem : null
     readonly property string menuPosition: menuButton ? menuButton.panelPosition : "right"
-    readonly property bool bluetoothLauncherOpen: bluetoothLauncherController.opened
     readonly property bool bluetoothOpen: bluetoothButton ? bluetoothButton.isOpen : false
     readonly property Item bluetoothItem: bluetoothButton ? bluetoothButton.bluetoothItem : null
     readonly property string bluetoothPosition: bluetoothButton ? bluetoothButton.panelPosition : "right"
