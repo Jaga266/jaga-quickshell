@@ -86,7 +86,9 @@ Item {
         x: root.panelPosition === "left" ? 0
             : root.panelPosition === "center" ? (parent.width - width) / 2
             : parent.width - width
-        y: root.settings.barAtBottom ? 0 : root.settings.barHeight
+        y: root.settings.barAtBottom
+            ? parent.height - root.settings.barHeight - height
+            : root.settings.barHeight
         width: 380 + root.settings.dashboardCornerRadius
             * (root.panelPosition === "center" ? 2 : 1)
         height: 480

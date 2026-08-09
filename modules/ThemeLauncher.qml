@@ -131,20 +131,20 @@ Scope {
                     radius: 14
                     color: "transparent"
                     border.width: search.activeFocus ? 1 : 0
-                    border.color: root.colors.surface1
+                        border.color: root.colors.text
 
                     Text {
                         anchors { left: parent.left; leftMargin: 15; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 }
                         text: "◈"
                         font.pixelSize: 18
-                        color: root.colors.surface1
+                        color: root.colors.text
                     }
                     TextInput {
                         id: search
                         anchors { left: parent.left; right: parent.right; leftMargin: 48; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         clip: true
                         color: root.colors.text
-                        selectionColor: root.colors.accent
+                        selectionColor: root.colors.text
                         selectedTextColor: root.colors.base
                         font.family: root.settings.fontFamily
                         font.pixelSize: 14
@@ -229,7 +229,7 @@ Scope {
                             radius: 12
                             color: "transparent"
                             border.width: index === root.selectedIndex ? 2 : 0
-                            border.color: root.colors.accent
+                            border.color: root.colors.text
                         }
                         MouseArea {
                             id: themeMouse

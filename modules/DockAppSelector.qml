@@ -39,17 +39,17 @@ Item {
         const position = items.indexOf(key)
         if (position >= 0) items.splice(position, 1)
         else items.push(key)
-        settings.dockItems = items.join(",")
+        settings.persistDockItems(items.join(","))
     }
     function moveSelected(key, beforeKey) {
         const items = selectedKeys.filter(value => value !== key)
         const beforeIndex = beforeKey ? items.indexOf(beforeKey) : -1
         if (beforeIndex >= 0) items.splice(beforeIndex, 0, key)
         else items.push(key)
-        settings.dockItems = items.join(",")
+        settings.persistDockItems(items.join(","))
     }
     function removeSelected(key) {
-        settings.dockItems = selectedKeys.filter(value => value !== key).join(",")
+        settings.persistDockItems(selectedKeys.filter(value => value !== key).join(","))
     }
 
     Rectangle {

@@ -160,7 +160,7 @@ Scope {
                     radius: 14
                     color: "transparent"
                     border.width: search.activeFocus ? 1 : 0
-                    border.color: root.colors.surface1
+                        border.color: root.colors.text
                     Text {
                         anchors {
                             left: parent.left
@@ -170,14 +170,14 @@ Scope {
                         }
                         text: "▣"
                         font.pixelSize: 17
-                        color: root.colors.surface1
+                        color: root.colors.text
                     }
                     TextInput {
                         id: search
                         anchors { left: parent.left; right: parent.right; leftMargin: 48; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         clip: true
                         color: root.colors.text
-                        selectionColor: root.colors.accent
+                        selectionColor: root.colors.text
                         selectedTextColor: root.colors.base
                         font.family: root.settings.fontFamily; font.pixelSize: 14
                         Keys.onPressed: event => {
@@ -231,9 +231,9 @@ Scope {
                         radius: 12
                         color: index === root.selectedIndex
                             || (!root.keyboardNavigationActive && rowMouse.containsMouse)
-                            ? root.colors.surface1 : root.colors.surface0
+                            ? root.colors.text : root.colors.glassHover
                         border.width: index === root.selectedIndex ? 1 : 0
-                        border.color: root.colors.accent
+                        border.color: root.colors.text
 
                         ClippingRectangle {
                             visible: clipRow.modelData.isMore !== true
@@ -274,7 +274,7 @@ Scope {
                                 text: clipRow.modelData.binary ? "▧  Dato binario" : "≡  Testo"
                                 font.family: root.settings.fontFamily
                                 font.pixelSize: 9
-                                color: root.colors.accent
+                                color: root.colors.text
                             }
                             Text {
                                 width: parent.width
@@ -300,7 +300,7 @@ Scope {
                                 font.family: root.settings.fontFamily
                                 font.pixelSize: 20
                                 font.weight: Font.Medium
-                                color: root.colors.accent
+                                color: root.colors.text
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter

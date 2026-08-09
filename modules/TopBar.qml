@@ -9,6 +9,7 @@ Item {
     required property var colors
     required property var settings
     required property var barWindow
+    required property var notificationService
     property int monitorIndex: 0
     property bool barVisible: true
     property real visualOpacity: 1
@@ -28,12 +29,15 @@ Item {
     readonly property bool menuOpen: menuButton ? menuButton.isOpen : false
     readonly property Item menuItem: menuButton ? menuButton.menuItem : null
     readonly property string menuPosition: menuButton ? menuButton.panelPosition : "right"
-    readonly property bool bluetoothLauncherOpen: bluetoothLauncherController.opened
     readonly property bool bluetoothOpen: bluetoothButton ? bluetoothButton.isOpen : false
     readonly property Item bluetoothItem: bluetoothButton ? bluetoothButton.bluetoothItem : null
     readonly property string bluetoothPosition: bluetoothButton ? bluetoothButton.panelPosition : "right"
     readonly property bool audioOpen: audioButton ? audioButton.isOpen : false
     readonly property string audioPosition: audioButton ? audioButton.panelPosition : "right"
+    property var notificationButton: null
+    readonly property bool notificationOpen: notificationButton ? notificationButton.isOpen : false
+    readonly property Item notificationItem: notificationButton ? notificationButton.notificationItem : null
+    readonly property string notificationPosition: notificationButton ? notificationButton.panelPosition : "right"
     readonly property string dashboardPosition: {
         if (zoneItems(root.settings.barLeftItems).includes("dashboard")) return "left"
         if (zoneItems(root.settings.barCenterItems).includes("dashboard")) return "center"
@@ -56,6 +60,7 @@ Item {
         if (key === "nowPlaying") return nowPlayingComponent
         if (key === "bluetooth") return bluetoothComponent
         if (key === "audio") return audioComponent
+        if (key === "notifications") return notificationsComponent
         if (key === "cpuUsage") return cpuUsageComponent
         if (key === "ramUsage") return ramUsageComponent
         return null
@@ -112,9 +117,38 @@ Item {
             delegate: Item {
                 required property string modelData
                 width: widgetLoader.item && widgetLoader.item.visible
-                    ? widgetLoader.item.implicitWidth : 0
+                    ? pill.implicitWidth : 0
                 height: root.settings.barHeight
                 visible: !widgetLoader.item || widgetLoader.item.visible
+
+                Rectangle {
+                    id: pill
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        bottom: parent.bottom
+                        topMargin: root.settings.barGlassPills ? 4 : 0
+                        bottomMargin: root.settings.barGlassPills ? 4 : 0
+                    }
+                    implicitWidth: widgetLoader.item
+                        ? widgetLoader.item.implicitWidth + (root.settings.barGlassPills ? 16 : 0)
+                        : 0
+                    radius: root.settings.barRadius
+                    color: root.settings.barGlassPills
+                        ? Qt.rgba(0, 0, 0, pillHover.hovered
+                            ? Math.min(1, root.settings.barPillOpacity + 0.12)
+                            : root.settings.barPillOpacity)
+                        : "transparent"
+                    border.width: root.settings.barGlassPills ? 1 : 0
+                    border.color: root.settings.barGlassPills && pillHover.hovered
+                        ? Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.22)
+                        : root.colors.glassBorder
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    HoverHandler { id: pillHover }
+                }
 
                 Loader {
                     id: widgetLoader
@@ -128,6 +162,12 @@ Item {
                         property: "zonePosition"
                         value: barZone.zonePosition
                         when: modelData === "tray" && widgetLoader.item !== null
+                    }
+                    Binding {
+                        target: widgetLoader.item
+                        property: "panelPosition"
+                        value: barZone.zonePosition
+                        when: modelData === "notifications" && widgetLoader.item !== null
                     }
                 }
             }
@@ -284,6 +324,22 @@ Item {
             launcherController: audioLauncherController
             Component.onCompleted: root.audioButton = this
             Component.onDestruction: { if (root.audioButton === this) root.audioButton = null }
+        }
+    }
+    Component {
+        id: notificationsComponent
+        NotificationBarButton {
+            colors: root.colors
+            settings: root.settings
+            barWindow: root.barWindow
+            service: root.notificationService
+            monitorIndex: root.monitorIndex
+            barVisible: root.barVisible
+            panelPosition: "right"
+            Component.onCompleted: root.notificationButton = this
+            Component.onDestruction: {
+                if (root.notificationButton === this) root.notificationButton = null
+            }
         }
     }
     Component {

@@ -175,20 +175,20 @@ Scope {
                     radius: 14
                     color: "transparent"
                     border.width: search.activeFocus ? 1 : 0
-                    border.color: root.colors.surface1
+                    border.color: root.colors.text
 
                     Text {
                         anchors { left: parent.left; leftMargin: 15; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 }
                         text: "⌕"
                         font.pixelSize: 22
-                        color: root.colors.surface1
+                    color: root.colors.text
                     }
                     TextInput {
                         id: search
                         anchors { left: parent.left; right: parent.right; leftMargin: 48; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         clip: true
                         color: root.colors.text
-                        selectionColor: root.colors.accent
+                        selectionColor: root.colors.text
                         selectedTextColor: root.colors.base
                         font.family: root.settings.fontFamily
                         font.pixelSize: 14
@@ -267,7 +267,7 @@ Scope {
                             radius: 10
 color: index === root.selectedIndex
                                 || (!root.keyboardNavigationActive && appMouse.containsMouse)
-                                ? root.colors.surface1 : "transparent"
+                                ? root.colors.text : "transparent"
                             Behavior on color { ColorAnimation { duration: 100 } }
 
                             RowLayout {
@@ -292,15 +292,15 @@ color: index === root.selectedIndex
                                             text: "?"
                                             font.family: root.settings.fontFamily
                                             font.pixelSize: 12
-                                            color: root.colors.subtext
+                                            color: root.colors.text
                                         }
                                     }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: appRow.modelData.name || appRow.modelData.id; font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: root.colors.text }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: appRow.modelData.genericName || appRow.modelData.comment || ""; font.family: root.settings.fontFamily; font.pixelSize: 8; color: root.colors.subtext }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: appRow.modelData.name || appRow.modelData.id; font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: appRow.color === root.colors.text ? root.colors.base : root.colors.text }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: appRow.modelData.genericName || appRow.modelData.comment || ""; font.family: root.settings.fontFamily; font.pixelSize: 8; color: appRow.color === root.colors.text ? root.colors.base : root.colors.subtext }
                                 }
                             }
                             MouseArea {

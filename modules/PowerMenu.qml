@@ -135,7 +135,7 @@ Scope {
                         spacing: 11
                         Rectangle {
                             implicitWidth: 38; implicitHeight: 38; radius: 12
-                            color: Qt.alpha(root.colors.surface1, 0.45)
+                            color: root.colors.glassHover
                             Text {
                                 anchors.fill: parent
                                 text: "⏻"
@@ -143,7 +143,7 @@ Scope {
                                 verticalAlignment: Text.AlignVCenter
                                 font.family: "Symbols Nerd Font Mono"
                                 font.pixelSize: 21
-                                color: root.colors.surface1
+                                color: root.colors.text
                             }
                         }
                         ColumnLayout {
@@ -173,7 +173,7 @@ Scope {
                                 radius: 12
                                 readonly property bool active: index === root.selectedIndex
                                     || (!root.keyboardNavigationActive && actionMouse.containsMouse)
-                                color: active ? root.colors.surface1 : "transparent"
+                                color: active ? root.colors.text : "transparent"
                                 border.width: 0
                                 border.color: modelData.danger ? root.colors.red : root.colors.accent
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -185,7 +185,7 @@ Scope {
                                         implicitWidth: 36; implicitHeight: 36; radius: 10
                                         Layout.alignment: Qt.AlignVCenter
                                         color: actionRow.active ? Qt.alpha(root.colors.base, 0.20)
-                                            : Qt.alpha(root.colors.surface1, 0.45)
+                                            : root.colors.glassHover
                                         Text {
                                             anchors.fill: parent
                                             anchors.horizontalCenterOffset: actionRow.modelData.iconOffsetX || 0
@@ -194,7 +194,7 @@ Scope {
                                             verticalAlignment: Text.AlignVCenter
                                             font.family: "Symbols Nerd Font Mono"
                                             font.pixelSize: 19
-                                            color: actionRow.active ? root.colors.base : root.colors.surface1
+                                            color: actionRow.active ? root.colors.base : root.colors.text
                                         }
                                     }
                                     ColumnLayout {
@@ -214,10 +214,10 @@ Scope {
                                             text: actionRow.modelData.description
                                             font.family: root.settings.fontFamily
                                             font.pixelSize: 8
-                                            color: actionRow.active ? Qt.alpha(root.colors.base, 0.78) : root.colors.subtext
+                                            color: actionRow.active ? root.colors.base : root.colors.subtext
                                         }
                                     }
-                                    Text { Layout.alignment: Qt.AlignVCenter; text: "›"; font.pixelSize: 18; color: actionRow.active ? root.colors.base : root.colors.subtext }
+                                    Text { Layout.alignment: Qt.AlignVCenter; text: "›"; font.pixelSize: 18; color: actionRow.active ? root.colors.base : root.colors.text }
                                 }
                                 MouseArea {
                                     id: actionMouse

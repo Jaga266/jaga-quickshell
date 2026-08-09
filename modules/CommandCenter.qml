@@ -91,7 +91,7 @@ Scope {
             anchors.centerIn: parent
             width: 520
             height: 390
-            radius: 22
+            radius: root.settings.dashboardCornerRadius
             color: root.colors.glass
             border.width: 1
             border.color: root.colors.glassBorder
@@ -151,14 +151,14 @@ Scope {
                         spacing: 11
                         Rectangle {
                             implicitWidth: 38; implicitHeight: 38; radius: 12
-                            color: Qt.alpha(root.colors.surface1, 0.45)
+                            color: root.colors.glassHover
                             Grid {
                                 anchors.centerIn: parent
                                 columns: 2
                                 spacing: 4
                                 Repeater {
                                     model: 4
-                                    Rectangle { width: 6; height: 6; radius: 1.5; color: root.colors.surface1 }
+                                    Rectangle { width: 6; height: 6; radius: 1.5; color: root.colors.text }
                                 }
                             }
                         }
@@ -192,7 +192,7 @@ Scope {
                                 radius: 13
                                 readonly property bool active: index === root.selectedIndex
                                     || (!root.keyboardNavigationActive && entryMouse.containsMouse)
-                                color: active ? root.colors.surface1 : "transparent"
+                                color: active ? root.colors.text : "transparent"
                                 border.width: 0
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -201,7 +201,7 @@ Scope {
                                     spacing: 12
                                     Rectangle {
                                         implicitWidth: 40; implicitHeight: 40; radius: 11
-                                        color: entryCard.active ? Qt.alpha(root.colors.base, 0.20) : Qt.alpha(root.colors.surface1, 0.45)
+                                        color: entryCard.active ? Qt.alpha(root.colors.base, 0.20) : root.colors.glassHover
                                         Text {
                                             anchors.fill: parent
                                             text: entryCard.modelData.icon
@@ -209,14 +209,14 @@ Scope {
                                             verticalAlignment: Text.AlignVCenter
                                             font.family: entryCard.modelData.iconFont || "Symbols Nerd Font Mono"
                                             font.pixelSize: 20
-                                            color: entryCard.active ? root.colors.base : root.colors.surface1
+                                            color: entryCard.active ? root.colors.base : root.colors.text
                                         }
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 2
                                         Text { text: entryCard.modelData.label; font.family: root.settings.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: entryCard.active ? root.colors.base : root.colors.text }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: entryCard.modelData.description; font.family: root.settings.fontFamily; font.pixelSize: 8; color: entryCard.active ? Qt.alpha(root.colors.base, 0.78) : root.colors.subtext }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: entryCard.modelData.description; font.family: root.settings.fontFamily; font.pixelSize: 8; color: entryCard.active ? root.colors.base : root.colors.subtext }
                                     }
                                 }
                                 MouseArea {

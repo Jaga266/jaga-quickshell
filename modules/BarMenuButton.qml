@@ -99,7 +99,9 @@ Item {
         x: root.panelPosition === "left" ? 0
             : root.panelPosition === "center" ? (parent.width - width) / 2
             : parent.width - width
-        y: root.settings.barAtBottom ? 0 : root.settings.barHeight
+        y: root.settings.barAtBottom
+            ? parent.height - root.settings.barHeight - height
+            : root.settings.barHeight
         width: item ? item.implicitWidth : 300
         height: item ? item.implicitHeight : 0
         onLoaded: {

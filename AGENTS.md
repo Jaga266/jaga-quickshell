@@ -8,7 +8,7 @@
 - `Dashboard.qml` for Dashboard, Media, Workspaces, Performance, and Settings pages.
 - `MediaPanel.qml` for the active MPRIS player card.
 - `AppLauncherButton.qml` and `AppLauncher.qml` for the centered application launcher.
-- `ClipboardButton.qml` and `ClipboardLauncher.qml` for the `cliphist` clipboard picker.
+- `ClipboardLauncher.qml` for the `cliphist` clipboard picker.
 - `ThemeLauncher.qml` for the Quickshell replacement of the Rofi theme selector.
 - `SettingsLauncher.qml` for the standalone categorized settings window (`SUPER+,`).
 - `PowerMenu.qml` for session actions; never execute an action during visual validation.
@@ -77,6 +77,10 @@ Use `.values` for Quickshell object models. Resolve app icons with `DesktopEntri
 ```qml
 Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
 ```
+
+## Visual Design Language
+
+Keep every interactive control within the shared Dashboard language: use `colors.glass` for the resting surface, `colors.glassHover` for quiet hover states, and invert to `colors.text` background with `colors.base` foreground for explicit hover/active feedback. Use `colors.surface1` only for selected states or secondary emphasis, and reserve `colors.accent` for titles, indicators, borders, and focused states. Reuse the relevant persisted radius (`dashboardCornerRadius`, `dashboardCardRadius`, or the component-specific radius) instead of hard-coding new geometry. Hover states must be visible, reversible, and animated with a short `ColorAnimation` (about 100–150 ms); keep the hit area larger than small glyphs such as close buttons. Never introduce ad-hoc navy/black colors or opaque palette replacements: all foreground/background choices must remain readable against arbitrary Wallust palettes.
 
 ## Data, Settings, and Safety
 
