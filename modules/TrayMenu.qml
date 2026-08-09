@@ -151,7 +151,7 @@ PopupWindow {
                             : modelData.checkState === Qt.PartiallyChecked ? "—" : ""
                         font.family: root.settings.fontFamily
                         font.pixelSize: 12
-                        color: menuMouse.containsMouse ? root.colors.base : root.colors.accent
+                        color: menuMouse.containsMouse ? root.colors.base : root.colors.text
                     }
 
                     Text {
@@ -159,7 +159,7 @@ PopupWindow {
                         text: "›"
                         font.family: root.settings.fontFamily
                         font.pixelSize: 14
-                        color: menuMouse.containsMouse ? root.colors.base : root.colors.subtext
+                        color: menuMouse.containsMouse ? root.colors.base : root.colors.text
                     }
                 }
 

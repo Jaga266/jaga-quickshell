@@ -6,6 +6,7 @@ Settings {
     // innescare l'auto-reload di Quickshell.
     location: "file://" + Quickshell.statePath("bar-settings.ini")
     category: "QuickshellBar"
+
     property int barHeight: 36
     property string barPosition: "top"
     readonly property bool barAtBottom: barPosition === "bottom"
@@ -17,6 +18,8 @@ Settings {
     property int itemSpacing: 24
     property int barIconSpacing: 24
     property real glassOpacity: 0.7
+    property bool barGlassPills: false
+    property real barPillOpacity: 0.7
     property int barBorderWidth: 0
     property real barBorderOpacity: 0.08
     property string fontFamily: "Geist Mono"
@@ -36,7 +39,7 @@ Settings {
     property int clockDateSize: 9
     property string barLeftItems: "workspaces"
     property string barCenterItems: "launcher"
-    property string barRightItems: "tray,clock,dashboard,menu"
+    property string barRightItems: "tray,clock,dashboard,menu,notifications"
     property string sectionPresetData: "{}"
     property int dashboardWidth: 640
     property int dashboardHeight: 480
@@ -87,6 +90,11 @@ Settings {
     property int osdFillDuration: 220
     property int openDuration: 260
     property int closeDuration: 220
+    property string notificationDrawerSide: "right"
+    property int notificationDrawerRadius: 10
+    property int notificationPopupRadius: 12
+    property int notificationPopupDecay: 5000
+    property bool notificationPopupDecayEnabled: true
     property bool showDock: true
     property string dockItems: "zen,kitty,org.gnome.Nautilus,spotify,obsidian,steam"
     property int dockIconSize: 52
@@ -97,6 +105,13 @@ Settings {
     property real dockScaleFactor: 0.38
     property int dockFalloff: 2
     property bool dockIconBackground: true
+    property bool dockPanelBackground: false
+    property real dockPanelOpacity: 0.7
+    property int dockPanelRadius: 16
+    property int dockPanelThickness: 3
+    property real dockPanelWidth: 1.0
+    property int dockPanelBottomMargin: 0
+    property string dockPanelColor: "glass"
     property bool dockAutoHide: true
     property int dockRevealSize: 3
     property int dockAnimationDuration: 280
@@ -113,7 +128,7 @@ Settings {
     readonly property var sectionPresetKeys: ({
         bar: [
             "barHeight", "barPosition", "topMargin", "leftMargin", "rightMargin", "barRadius",
-            "contentMargin", "itemSpacing", "barIconSpacing", "glassOpacity", "barBorderWidth",
+            "contentMargin", "itemSpacing", "barIconSpacing", "glassOpacity", "barGlassPills", "barPillOpacity", "barBorderWidth",
             "barBorderOpacity"
         ],
         widgets: [
@@ -146,16 +161,31 @@ Settings {
         dock: [
             "showDock", "dockItems", "dockIconSize", "dockSpacing",
             "dockPanelHorizontalPadding", "dockBottomMargin", "dockIconRadius",
-            "dockScaleFactor", "dockFalloff", "dockIconBackground", "dockAutoHide",
+            "dockScaleFactor", "dockFalloff", "dockIconBackground", "dockPanelBackground",
+            "dockPanelOpacity", "dockPanelRadius", "dockPanelThickness", "dockPanelWidth",
+            "dockPanelBottomMargin", "dockPanelColor", "dockAutoHide",
             "dockRevealSize", "dockAnimationDuration", "dockSequentialDelay"
         ],
         bluetooth: [
             "bluetoothWidth", "bluetoothHeight", "bluetoothIconSize"
+        ],
+        notifications: [
+            "notificationDrawerSide", "notificationDrawerRadius", "notificationPopupRadius",
+            "notificationPopupDecay", "notificationPopupDecayEnabled"
         ]
     })
 
     function _items(value) {
         return value.split(",").map(item => item.trim()).filter(item => item !== "")
+    }
+    // Il tipo Qt Settings salva le proprietà con un timer di ~500 ms. Se la
+    // shell viene terminata (riavvio/reboot) in quella finestra la modifica
+    // viene persa e il dock torna all'elenco precedente. Scrivere qui subito
+    // il valore e sincronizzare il file elimina la finestra di perdita.
+    function persistDockItems(value) {
+        dockItems = value
+        setValue("dockItems", value)
+        sync()
     }
     function moveBarItem(item, zone, beforeItem) {
         const zones = {
@@ -218,13 +248,15 @@ Settings {
     function resetDefaults() {
         barHeight = 36; barPosition = "top"; topMargin = 10; leftMargin = 10; rightMargin = 4
         barRadius = 4; contentMargin = 10; itemSpacing = 24; barIconSpacing = 24; glassOpacity = 0.7
+        barGlassPills = false
+        barPillOpacity = 0.7
         barBorderWidth = 0; barBorderOpacity = 0.08; fontFamily = "Geist Mono"
         showWorkspaces = true; showTray = true; showClock = true; showLauncherButton = true
         launcherButtonSize = 46; workspaceSpacing = 4; workspaceFocusedWidth = 28
         workspaceOccupiedWidth = 10; workspaceEmptyWidth = 8; workspaceIndicatorHeight = 8
         trayItemSize = 22; trayIconSize = 18; clockTimeSize = 14; clockDateSize = 9
         barLeftItems = "workspaces"; barCenterItems = "launcher"
-        barRightItems = "tray,clock,dashboard,menu"
+        barRightItems = "tray,clock,dashboard,menu,notifications"
         dashboardWidth = 640; dashboardHeight = 480
         dashboardCornerRadius = 10; dashboardCardRadius = 12
         dashboardShowSeconds = false; weatherRefreshMinutes = 10
@@ -241,12 +273,17 @@ Settings {
         osdBarWidth = 120; osdBarHeight = 8; osdLabelSize = 12; osdSpacing = 10
         osdSlideDuration = 200; osdFadeDuration = 140; osdFillDuration = 220
         openDuration = 260; closeDuration = 220
+        notificationDrawerSide = "right"
+        notificationDrawerRadius = 10; notificationPopupRadius = 12
+        notificationPopupDecay = 5000; notificationPopupDecayEnabled = true
         showDock = true
         dockItems = "zen,kitty,org.gnome.Nautilus,spotify,obsidian,steam"
         dockIconSize = 52; dockSpacing = 6; dockPanelHorizontalPadding = 12
         dockBottomMargin = 4
         dockIconRadius = 11; dockScaleFactor = 0.38; dockFalloff = 2
         dockIconBackground = true
+        dockPanelBackground = false; dockPanelOpacity = 0.7; dockPanelRadius = 16; dockPanelThickness = 3
+        dockPanelWidth = 1.0; dockPanelBottomMargin = 0; dockPanelColor = "glass"
         dockAutoHide = true; dockRevealSize = 3
         dockAnimationDuration = 280
         dockSequentialDelay = 25

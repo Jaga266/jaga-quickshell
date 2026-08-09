@@ -293,12 +293,12 @@ Item {
                 Rectangle {
                     visible: root.panelPosition === "standalone"
                     implicitWidth: 32; implicitHeight: 32; radius: 10
-                    color: closeMouse.containsMouse ? root.colors.surface1 : "transparent"
+                    color: closeMouse.containsMouse ? root.colors.text : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: "×"
                         font.pixelSize: 20
-                        color: closeMouse.containsMouse ? root.colors.base : root.colors.subtext
+                        color: closeMouse.containsMouse ? root.colors.base : root.colors.text
                     }
                     MouseArea {
                         id: closeMouse

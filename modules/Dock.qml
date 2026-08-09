@@ -72,6 +72,22 @@ PanelWindow {
         unloadTimer.restart()
     }
 
+    function panelColor() {
+        const colors = {
+            glass: root.colors.glass,
+            surface0: root.colors.surface0,
+            surface1: root.colors.surface1,
+            accent: root.colors.accent,
+            text: root.colors.text,
+            blue: root.colors.blue,
+            teal: root.colors.teal,
+            green: root.colors.green,
+            yellow: root.colors.yellow,
+            red: root.colors.red
+        }
+        return colors[root.settings.dockPanelColor] || root.colors.glass
+    }
+
     Timer {
         id: firstOpenTimer
         interval: 16
@@ -198,6 +214,25 @@ PanelWindow {
         Behavior on opacity {
             NumberAnimation { duration: root.settings.dockAnimationDuration }
         }
+    }
+
+    Rectangle {
+        id: dockUnderline
+        visible: root.settings.dockPanelBackground && root.panelExpanded
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: root.settings.dockPanelBottomMargin
+        }
+        width: Math.max(1, dockRow.width * root.settings.dockPanelWidth)
+        height: root.settings.dockPanelThickness
+        radius: Math.min(height / 2, root.settings.dockPanelRadius)
+        color: {
+            const selected = root.panelColor()
+            return Qt.rgba(selected.r, selected.g, selected.b, root.settings.dockPanelOpacity)
+        }
+        opacity: root.panelExpanded ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: root.settings.dockAnimationDuration } }
     }
 
     Row {

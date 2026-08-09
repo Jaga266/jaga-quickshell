@@ -324,8 +324,8 @@ Item {
                 Rectangle {
                     visible: root.standalone
                     implicitWidth: 32; implicitHeight: 32; radius: 10
-                    color: closeMouse.containsMouse ? root.colors.surface1 : "transparent"
-                    Text { anchors.centerIn: parent; text: "×"; font.pixelSize: 20; color: closeMouse.containsMouse ? root.colors.base : root.colors.subtext }
+                    color: closeMouse.containsMouse ? root.colors.text : "transparent"
+                    Text { anchors.centerIn: parent; text: "×"; font.pixelSize: 20; color: closeMouse.containsMouse ? root.colors.base : root.colors.text }
                     MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.closeRequested() }
                 }
             }
@@ -355,8 +355,8 @@ Item {
                         anchors.fill: parent
                         from: 0; to: 1; stepSize: 0.01
                         value: root.volume
-                        palette.accent: root.colors.accent
-                        palette.highlight: root.colors.accent
+                        palette.accent: root.colors.text
+                        palette.highlight: root.colors.text
                         palette.button: root.colors.glass
                         palette.base: root.colors.glassHover
                         palette.text: root.colors.text
@@ -373,7 +373,7 @@ Item {
                                 width: volumeSlider.visualPosition * parent.width
                                 height: parent.height
                                 radius: parent.radius
-                                color: root.colors.surface1
+                                color: root.colors.text
                             }
                             Repeater {
                                 model: volumeSliderBackground.tickCount
@@ -396,8 +396,7 @@ Item {
                             width: 14
                             height: 14
                             radius: 7
-                            color: volumeSlider.pressed ? root.colors.text
-                                : volumeSlider.hovered ? root.colors.surface1 : root.colors.subtext
+                            color: volumeSlider.pressed || volumeSlider.hovered ? root.colors.text : root.colors.subtext
                             border.width: 1
                             border.color: root.colors.glassBorder
                         }
@@ -432,8 +431,8 @@ Item {
                         hoverEnabled: true
                         font.family: root.settings.fontFamily
                         font.pixelSize: 9
-                        palette.accent: root.colors.accent
-                        palette.highlight: root.colors.accent
+                        palette.accent: root.colors.text
+                        palette.highlight: root.colors.text
                         palette.button: root.colors.glass
                         palette.buttonText: root.colors.text
                         palette.base: root.colors.glassHover
@@ -443,10 +442,10 @@ Item {
                             implicitWidth: 112
                             implicitHeight: 26
                             radius: 7
-                            color: parent.pressed ? root.colors.surface1
+                            color: parent.pressed ? root.colors.text
                                 : parent.hovered ? root.colors.glassHover : root.colors.glass
                             border.width: 1
-                            border.color: parent.pressed ? root.colors.accent : root.colors.glassBorder
+                            border.color: parent.pressed ? root.colors.text : root.colors.glassBorder
                         }
                         contentItem: Text {
                             text: parent.text
@@ -481,7 +480,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: 52
                             radius: root.settings.dashboardCardRadius
-                            color: modelData.selected ? root.colors.surface1 : sinkMouse.containsMouse ? root.colors.glassHover : "transparent"
+                            color: modelData.selected ? root.colors.text : sinkMouse.containsMouse ? root.colors.glassHover : "transparent"
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 12; anchors.rightMargin: 10
@@ -511,7 +510,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: 52
                             radius: root.settings.dashboardCardRadius
-                            color: modelData.selected ? root.colors.surface1 : sourceMouse.containsMouse ? root.colors.glassHover : "transparent"
+                            color: modelData.selected ? root.colors.text : sourceMouse.containsMouse ? root.colors.glassHover : "transparent"
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 12; anchors.rightMargin: 10

@@ -124,12 +124,12 @@ Item {
                 radius: 12
                 color: "transparent"
                 border.width: search.activeFocus ? 1 : 0
-                border.color: root.colors.surface1
+                    border.color: root.colors.text
                 Text {
                     anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                     text: "⌕"
                     font.pixelSize: 20
-                    color: root.colors.surface1
+                    color: root.colors.text
                 }
                 TextInput {
                     id: search
@@ -184,7 +184,7 @@ Item {
                     width: ListView.view.width
                     height: root.settings.launcherRowHeight
                     radius: 10
-                    color: index === root.selectedIndex ? root.colors.surface1 : "transparent"
+                    color: index === root.selectedIndex ? root.colors.text : "transparent"
                     RowLayout {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                         spacing: 10
@@ -207,7 +207,7 @@ Item {
                                     text: "?"
                                     font.family: root.settings.fontFamily
                                     font.pixelSize: 12
-                                    color: root.colors.subtext
+                                    color: root.colors.text
                                 }
                             }
                         }

@@ -33,7 +33,32 @@ ShellRoot {
     // È "nascosto" (visible:false) ma condiviso da tutte le barre.
     Colors { id: themeColors }
     BarSettings { id: barSettings }
+    NotificationService { id: notificationsStore; colors: themeColors }
     Binding { target: themeColors; property: "glassOpacity"; value: barSettings.glassOpacity }
+
+    NotificationDrawer {
+        colors: themeColors
+        settings: barSettings
+        service: notificationsStore
+    }
+
+    NotificationPopupStack {
+        colors: themeColors
+        settings: barSettings
+        service: notificationsStore
+        screenTarget: Quickshell.screens[0]
+    }
+
+    Variants {
+        model: Quickshell.screens.slice(1)
+        NotificationPopupStack {
+            required property var modelData
+            colors: themeColors
+            settings: barSettings
+            service: notificationsStore
+            screenTarget: modelData
+        }
+    }
 
     Dock {
         colors: themeColors
@@ -118,6 +143,10 @@ ShellRoot {
                 item: (shellRoot.barsVisible && primaryTopBar.audioOpen) ? primaryTopBar.audioButton.audioItem : null
                 intersection: Intersection.Combine
             }
+            Region {
+                item: (shellRoot.barsVisible && primaryTopBar.notificationOpen) ? primaryTopBar.notificationItem : null
+                intersection: Intersection.Combine
+            }
         }
 
         Item {
@@ -134,22 +163,26 @@ ShellRoot {
                     || (primaryTopBar.launcherOpen && primaryTopBar.launcherPosition === "left")
                     || (primaryTopBar.menuOpen && primaryTopBar.menuPosition === "left")
                     || (primaryTopBar.bluetoothOpen && primaryTopBar.bluetoothPosition === "left")
-                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "left"))) ? 0 : barSettings.barRadius
+                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "left")
+                    || (primaryTopBar.notificationOpen && primaryTopBar.notificationPosition === "left"))) ? 0 : barSettings.barRadius
                 topRightRadius: (shellRoot.barAtBottom && ((primaryTopBar.dashboardOpen && primaryTopBar.dashboardPosition === "right")
                     || (primaryTopBar.launcherOpen && primaryTopBar.launcherPosition === "right")
                     || (primaryTopBar.menuOpen && primaryTopBar.menuPosition === "right")
                     || (primaryTopBar.bluetoothOpen && primaryTopBar.bluetoothPosition === "right")
-                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "right"))) ? 0 : barSettings.barRadius
+                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "right")
+                    || (primaryTopBar.notificationOpen && primaryTopBar.notificationPosition === "right"))) ? 0 : barSettings.barRadius
                 bottomLeftRadius: (primaryTopBar.dashboardOpen && primaryTopBar.dashboardPosition === "left")
                     || (primaryTopBar.launcherOpen && primaryTopBar.launcherPosition === "left")
                     || (primaryTopBar.menuOpen && primaryTopBar.menuPosition === "left")
                     || (primaryTopBar.bluetoothOpen && primaryTopBar.bluetoothPosition === "left")
-                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "left") ? 0 : barSettings.barRadius
+                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "left")
+                    || (primaryTopBar.notificationOpen && primaryTopBar.notificationPosition === "left") ? 0 : barSettings.barRadius
                 bottomRightRadius: (primaryTopBar.dashboardOpen && primaryTopBar.dashboardPosition === "right")
                     || (primaryTopBar.launcherOpen && primaryTopBar.launcherPosition === "right")
                     || (primaryTopBar.menuOpen && primaryTopBar.menuPosition === "right")
                     || (primaryTopBar.bluetoothOpen && primaryTopBar.bluetoothPosition === "right")
-                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "right") ? 0 : barSettings.barRadius
+                    || (primaryTopBar.audioOpen && primaryTopBar.audioPosition === "right")
+                    || (primaryTopBar.notificationOpen && primaryTopBar.notificationPosition === "right") ? 0 : barSettings.barRadius
                 color: Qt.rgba(themeColors.glass.r, themeColors.glass.g, themeColors.glass.b,
                     themeColors.glass.a * shellRoot.barVisualOpacity)
                 border.width: barSettings.barBorderWidth
@@ -166,6 +199,7 @@ ShellRoot {
                 height: barSettings.barHeight
                 colors: themeColors       // passa la palette condivisa
                 settings: barSettings
+                notificationService: notificationsStore
                 barWindow: primaryBarWindow
                 monitorIndex: 0           // "questo è il monitor numero 0" -> workspace 1-5
                 barVisible: shellRoot.barsVisible
@@ -223,10 +257,14 @@ ShellRoot {
                     item: (shellRoot.barsVisible && extraTopBar.bluetoothOpen) ? extraTopBar.bluetoothItem : null
                     intersection: Intersection.Combine
                 }
-                Region {
-                    item: (shellRoot.barsVisible && extraTopBar.audioOpen) ? extraTopBar.audioButton.audioItem : null
-                    intersection: Intersection.Combine
-                }
+            Region {
+                item: (shellRoot.barsVisible && extraTopBar.audioOpen) ? extraTopBar.audioButton.audioItem : null
+                intersection: Intersection.Combine
+            }
+            Region {
+                item: (shellRoot.barsVisible && extraTopBar.notificationOpen) ? extraTopBar.notificationItem : null
+                intersection: Intersection.Combine
+            }
             }
 
             Item {
@@ -242,22 +280,26 @@ ShellRoot {
                         || (extraTopBar.launcherOpen && extraTopBar.launcherPosition === "left")
                         || (extraTopBar.menuOpen && extraTopBar.menuPosition === "left")
                         || (extraTopBar.bluetoothOpen && extraTopBar.bluetoothPosition === "left")
-                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "left"))) ? 0 : barSettings.barRadius
+                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "left")
+                        || (extraTopBar.notificationOpen && extraTopBar.notificationPosition === "left"))) ? 0 : barSettings.barRadius
                     topRightRadius: (shellRoot.barAtBottom && ((extraTopBar.dashboardOpen && extraTopBar.dashboardPosition === "right")
                         || (extraTopBar.launcherOpen && extraTopBar.launcherPosition === "right")
                         || (extraTopBar.menuOpen && extraTopBar.menuPosition === "right")
                         || (extraTopBar.bluetoothOpen && extraTopBar.bluetoothPosition === "right")
-                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "right"))) ? 0 : barSettings.barRadius
+                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "right")
+                        || (extraTopBar.notificationOpen && extraTopBar.notificationPosition === "right"))) ? 0 : barSettings.barRadius
                     bottomLeftRadius: (extraTopBar.dashboardOpen && extraTopBar.dashboardPosition === "left")
                         || (extraTopBar.launcherOpen && extraTopBar.launcherPosition === "left")
                         || (extraTopBar.menuOpen && extraTopBar.menuPosition === "left")
                         || (extraTopBar.bluetoothOpen && extraTopBar.bluetoothPosition === "left")
-                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "left") ? 0 : barSettings.barRadius
+                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "left")
+                        || (extraTopBar.notificationOpen && extraTopBar.notificationPosition === "left") ? 0 : barSettings.barRadius
                     bottomRightRadius: (extraTopBar.dashboardOpen && extraTopBar.dashboardPosition === "right")
                         || (extraTopBar.launcherOpen && extraTopBar.launcherPosition === "right")
                         || (extraTopBar.menuOpen && extraTopBar.menuPosition === "right")
                         || (extraTopBar.bluetoothOpen && extraTopBar.bluetoothPosition === "right")
-                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "right") ? 0 : barSettings.barRadius
+                        || (extraTopBar.audioOpen && extraTopBar.audioPosition === "right")
+                        || (extraTopBar.notificationOpen && extraTopBar.notificationPosition === "right") ? 0 : barSettings.barRadius
                     color: Qt.rgba(themeColors.glass.r, themeColors.glass.g, themeColors.glass.b,
                         themeColors.glass.a * shellRoot.barVisualOpacity)
                     border.width: barSettings.barBorderWidth
@@ -273,6 +315,7 @@ ShellRoot {
                     height: barSettings.barHeight
                     colors: themeColors
                     settings: barSettings
+                    notificationService: notificationsStore
                     barWindow: extraBarWindow
                     monitorIndex: 1       // monitor extra -> workspace 6-10 (vedi WorkspaceBar)
                     barVisible: shellRoot.barsVisible

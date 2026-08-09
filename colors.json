@@ -1,27 +1,27 @@
 {
-  "wallpaper": "/home/jaga/.config/wallpaper/misty-forest-silhouette.jpg",
+  "wallpaper": "/home/jaga/.config/wallpaper/purple.jpg",
   "alpha": "100",
   "special": {
-    "background": "#0D1013",
-    "foreground": "#B8CADC",
-    "cursor": "#94A3BA"
+    "background": "#100B11",
+    "foreground": "#DEC2FF",
+    "cursor": "#D2B8F7"
   },
   "colors": {
-    "color0": "#0E151D",
-    "color1": "#626E7C",
-    "color2": "#707B85",
-    "color3": "#768293",
-    "color4": "#717D8E",
-    "color5": "#707B98",
-    "color6": "#768797",
-    "color7": "#A7B9CA",
-    "color8": "#6B7C8C",
-    "color9": "#626E7C",
-    "color10": "#707B85",
-    "color11": "#768293",
-    "color12": "#717D8E",
-    "color13": "#707B98",
-    "color14": "#768797",
-    "color15": "#CBD4DC"
+    "color0": "#151320",
+    "color1": "#B39ECE",
+    "color2": "#A896D5",
+    "color3": "#A083D6",
+    "color4": "#B79DED",
+    "color5": "#C5ADEE",
+    "color6": "#AA8FF5",
+    "color7": "#D1B6FF",
+    "color8": "#8C71D4",
+    "color9": "#B39ECE",
+    "color10": "#A896D5",
+    "color11": "#A083D6",
+    "color12": "#B79DED",
+    "color13": "#C5ADEE",
+    "color14": "#AA8FF5",
+    "color15": "#E0D2F7"
   }
 }

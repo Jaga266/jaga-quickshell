@@ -465,7 +465,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: 8
-                        color: root.currentTab === index ? root.colors.surface1 : "transparent"
+                        color: root.currentTab === index ? root.colors.text : "transparent"
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
                     Text {
@@ -478,7 +478,7 @@ Item {
                         font.family: root.settings.fontFamily
                         font.pixelSize: 11
                         font.weight: Font.Medium
-                        color: root.currentTab === index ? root.colors.text : root.colors.subtext
+                        color: root.currentTab === index ? root.colors.base : root.colors.subtext
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -498,14 +498,14 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 8
-                    color: root.currentTab === 5 ? root.colors.surface1 : "transparent"
+                    color: root.currentTab === 5 ? root.colors.text : "transparent"
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
                 Text {
                     anchors.centerIn: parent
                     text: "⚙"
                     font.pixelSize: 16
-                    color: root.currentTab === 5 ? root.colors.text : root.colors.subtext
+                    color: root.currentTab === 5 ? root.colors.base : root.colors.subtext
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -630,9 +630,10 @@ Item {
                                         width: 24; height: 24; radius: 6
                                         readonly property bool isToday: root.calendarOffset === 0 && modelData === root.now.getDate()
                                         readonly property bool selected: modelData !== 0 && modelData === root.calendarSelectedDay
-                                        color: isToday ? root.colors.surface1 : selected ? root.colors.glassHover : dayMouse.containsMouse && modelData !== 0 ? root.colors.overlay0 : root.colors.surface1
+                                        color: modelData === 0 ? "transparent"
+                                            : isToday || selected || dayMouse.containsMouse ? root.colors.text : root.colors.glassHover
                                         Behavior on color { ColorAnimation { duration: 120 } }
-                                        Text { visible: modelData !== 0; anchors.centerIn: parent; text: modelData || ""; font.family: root.settings.fontFamily; font.pixelSize: 10; color: dayCell.isToday ? root.colors.base : root.colors.text }
+                                        Text { visible: modelData !== 0; anchors.centerIn: parent; text: modelData || ""; font.family: root.settings.fontFamily; font.pixelSize: 10; color: dayCell.isToday || dayCell.selected || dayMouse.containsMouse ? root.colors.base : root.colors.text }
                                         MouseArea { id: dayMouse; anchors.fill: parent; enabled: modelData !== 0; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: root.calendarSelectedDay = modelData }
                                     }
                                 }
@@ -693,7 +694,7 @@ Item {
                                 readonly property bool selected: root.mediaTabIndex === index
                                 height: 30
                                 radius: 15
-                                        color: selected ? root.colors.surface1 : root.colors.glassHover
+                                        color: selected ? root.colors.text : root.colors.glassHover
                                 border.width: selected ? 1 : 0
                                 border.color: root.colors.glassBorder
                                 scale: playerMouse.pressed ? 0.96 : playerMouse.containsMouse ? 1.025 : 1
@@ -711,9 +712,9 @@ Item {
                                         width: 6; height: 6; radius: 3
                                         visible: modelData.isPlaying
                                         opacity: 1
-                                        color: root.colors.text
+                                        color: selected ? root.colors.glass : root.colors.text
                                         SequentialAnimation on opacity {
-                                            running: modelData.isPlaying
+                                            running: modelData.isPlaying && selected
                                             loops: Animation.Infinite
                                             NumberAnimation { to: 0.3; duration: 650 }
                                             NumberAnimation { to: 1; duration: 650 }
@@ -725,7 +726,7 @@ Item {
                                         font.family: root.settings.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.Medium
-                                        color: selected ? root.colors.text : root.colors.subtext
+                                        color: selected ? root.colors.base : root.colors.subtext
                                     }
                                 }
                                 MouseArea {
@@ -828,6 +829,7 @@ Item {
                         delegate: Rectangle {
                             id: workspaceRow
                             required property var modelData
+                            readonly property bool selected: Hyprland.focusedWorkspace?.id === modelData.id
                             readonly property var windows: Hyprland.toplevels.values.filter(
                                 window => window.workspace?.id === modelData.id)
                             readonly property var appIcons: {
@@ -847,8 +849,7 @@ Item {
                             border.width: 1
                             border.color: root.colors.glassBorder
                             color: {
-                                if (Hyprland.focusedWorkspace?.id === modelData.id) return root.colors.surface1
-                                if (mouseArea.containsMouse) return root.colors.surface1
+                                if (workspaceRow.selected || mouseArea.containsMouse) return root.colors.text
                                 return root.colors.glass
                             }
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -864,12 +865,12 @@ Item {
                                 Text {
                                     text: "WS " + modelData.id
                                     font.family: root.settings.fontFamily; font.pixelSize: 12; font.weight: Font.Medium
-                                    color: Hyprland.focusedWorkspace?.id === modelData.id ? root.colors.base : root.colors.text
+                                    color: workspaceRow.selected || mouseArea.containsMouse ? root.colors.base : root.colors.text
                                 }
                                 Text {
                                     text: modelData.monitor?.name ? "(" + modelData.monitor.name + ")" : ""
                                     font.family: root.settings.fontFamily; font.pixelSize: 10
-                                    color: Hyprland.focusedWorkspace?.id === modelData.id ? root.colors.base : root.colors.subtext
+                                    color: workspaceRow.selected || mouseArea.containsMouse ? root.colors.base : root.colors.subtext
                                 }
                                 Row {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -932,10 +933,10 @@ Item {
                                     Text { width: parent.width - implicitWidth; horizontalAlignment: Text.AlignRight; text: Math.round(root.cpuUsage) + "%"; font.family: root.settings.fontFamily; font.pixelSize: 21; font.weight: Font.DemiBold; color: root.colors.text }
                                 }
                                 Rectangle {
-                                    width: parent.width; height: 7; radius: 4; color: root.colors.surface1
+                                    width: parent.width; height: 7; radius: 4; color: root.colors.glassHover
                                     Rectangle {
                                         width: parent.width * root.cpuUsage / 100; height: parent.height; radius: 4
-                                        color: root.cpuUsage > 85 ? root.colors.red : root.colors.surface1
+                                        color: root.colors.text
                                         Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
                                     }
                                 }
@@ -959,7 +960,7 @@ Item {
                                 spacing: 8
                                 Row {
                                     width: parent.width
-                                    Text { text: "RAM"; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: root.colors.surface1 }
+                                    Text { text: "RAM"; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold; color: root.colors.text }
                                     Text {
                                         width: parent.width - implicitWidth; horizontalAlignment: Text.AlignRight
                                         text: root.memoryAsUnits
@@ -969,10 +970,10 @@ Item {
                                     }
                                 }
                                 Rectangle {
-                                    width: parent.width; height: 7; radius: 4; color: root.colors.surface1
+                                    width: parent.width; height: 7; radius: 4; color: root.colors.glassHover
                                     Rectangle {
                                         width: parent.width * (root.memoryTotal > 0 ? root.memoryUsed / root.memoryTotal : 0)
-                                        height: parent.height; radius: 4; color: root.colors.surface1
+                                        height: parent.height; radius: 4; color: root.colors.text
                                         Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
                                     }
                                 }
@@ -1022,8 +1023,8 @@ Item {
                                             Text { width: parent.width - 113; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: partitionRow.showUnits ? root.fmtBytes(partitionRow.modelData.used) + " / " + root.fmtBytes(partitionRow.modelData.total) : partitionRow.modelData.percent + "%  ·  " + partitionRow.modelData.device; font.family: root.settings.fontFamily; font.pixelSize: 9; color: root.colors.subtext }
                                         }
                                         Rectangle {
-                                            width: parent.width; height: 5; radius: 3; color: root.colors.surface1
-                                            Rectangle { width: parent.width * partitionRow.modelData.percent / 100; height: parent.height; radius: 3; color: partitionRow.modelData.percent > 90 ? root.colors.red : root.colors.teal; Behavior on width { NumberAnimation { duration: 300 } } }
+                                            width: parent.width; height: 5; radius: 3; color: root.colors.glassHover
+                                            Rectangle { width: parent.width * partitionRow.modelData.percent / 100; height: parent.height; radius: 3; color: root.colors.text; Behavior on width { NumberAnimation { duration: 300 } } }
                                         }
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: partitionRow.showUnits = !partitionRow.showUnits }
@@ -1239,6 +1240,110 @@ Item {
                                 model: ["Alto", "Basso"]
                                 currentIndex: root.settings.barAtBottom ? 1 : 0
                                 onActivated: selectedIndex => root.settings.barPosition = selectedIndex === 1 ? "bottom" : "top"
+                                palette.text: root.colors.text
+                                palette.buttonText: root.colors.text
+                                palette.button: root.colors.glassHover
+                                palette.base: root.colors.glassHover
+                                palette.highlight: root.colors.text
+                                palette.highlightedText: root.colors.base
+                            }
+                        }
+
+                        Rectangle {
+                            width: settingsColumn.width
+                            height: 46
+                            radius: 9
+                            color: root.colors.glass
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                                text: "Pills glass per i componenti"
+                                font.family: root.settings.fontFamily; font.pixelSize: 10
+                                color: root.colors.text
+                            }
+                            Switch {
+                                id: barGlassPillsSwitch
+                                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                checked: root.settings.barGlassPills
+                                onToggled: root.settings.barGlassPills = checked
+                                palette.accent: root.colors.text
+                                palette.highlight: root.colors.text
+                            }
+                        }
+
+                        Rectangle {
+                            width: settingsColumn.width
+                            height: 58
+                            radius: 9
+                            color: root.colors.glass
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; top: parent.top; topMargin: 9 }
+                                text: "Lato drawer notifiche"
+                                font.family: root.settings.fontFamily; font.pixelSize: 9; color: root.colors.text
+                            }
+                            ComboBox {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
+                                height: 28
+                                model: ["Sinistra", "Destra"]
+                                currentIndex: root.settings.notificationDrawerSide === "left" ? 0 : 1
+                                onActivated: index => root.settings.notificationDrawerSide = index === 0 ? "left" : "right"
+                                palette.text: root.colors.text
+                                palette.buttonText: root.colors.text
+                                palette.button: root.colors.glassHover
+                                palette.base: root.colors.glassHover
+                                palette.highlight: root.colors.text
+                                palette.highlightedText: root.colors.base
+                            }
+                        }
+
+                        Repeater {
+                            model: [
+                                { label: "Raggio drawer notifiche", key: "notificationDrawerRadius", from: 0, to: 32, step: 1, suffix: " px" },
+                                { label: "Raggio popup notifiche", key: "notificationPopupRadius", from: 0, to: 32, step: 1, suffix: " px" },
+                                { label: "Decay popup notifiche", key: "notificationPopupDecay", from: 1000, to: 15000, step: 250, suffix: " ms" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: settingsColumn.width; height: 48; radius: 9
+                                color: root.colors.glass
+                                Text {
+                                    anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                                    text: modelData.label
+                                    font.family: root.settings.fontFamily; font.pixelSize: 10; color: root.colors.text
+                                }
+                                Text {
+                                    anchors { right: notificationSettingSlider.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                    text: Math.round(notificationSettingSlider.value) + modelData.suffix
+                                    font.family: root.settings.fontFamily; font.pixelSize: 9; color: root.colors.subtext
+                                }
+                                Slider {
+                                    id: notificationSettingSlider
+                                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                    width: 180
+                                    from: modelData.from; to: modelData.to; stepSize: modelData.step
+                                    value: root.settings[modelData.key]
+                                    wheelEnabled: false
+                                    onMoved: root.settings[modelData.key] = value
+                                    palette.accent: root.colors.text
+                                    palette.highlight: root.colors.text
+                                    palette.button: root.colors.glassHover
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: settingsColumn.width; height: 42; radius: 9
+                            color: root.colors.glass
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                                text: "Decay automatico popup"
+                                font.family: root.settings.fontFamily; font.pixelSize: 10; color: root.colors.text
+                            }
+                            Switch {
+                                id: notificationDecaySwitch
+                                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                checked: root.settings.notificationPopupDecayEnabled
+                                palette.accent: root.colors.text
+                                palette.highlight: root.colors.text
+                                onToggled: root.settings.notificationPopupDecayEnabled = checked
                             }
                         }
 
@@ -1256,6 +1361,7 @@ Item {
                                 { label: "Spessore bordo", key: "barBorderWidth", from: 0, to: 3, step: 1, suffix: " px" },
                                 { label: "Opacità bordo", key: "barBorderOpacity", from: 0, to: 0.35, step: 0.01, suffix: "", percent: true },
                                 { label: "Opacità barra", key: "glassOpacity", from: 0.1, to: 1, step: 0.05, suffix: "", percent: true },
+                                { label: "Opacità box", key: "barPillOpacity", from: 0.1, to: 1, step: 0.05, suffix: "", percent: true },
                                 { label: "Larghezza pulsante launcher", key: "launcherButtonSize", from: 28, to: 80, step: 1, suffix: " px" },
                                 { label: "Spazio workspace", key: "workspaceSpacing", from: 0, to: 14, step: 1, suffix: " px" },
                                 { label: "Workspace attivo", key: "workspaceFocusedWidth", from: 12, to: 52, step: 1, suffix: " px" },
@@ -1273,7 +1379,8 @@ Item {
                             ]
                             delegate: Rectangle {
                                 required property var modelData
-                                width: settingsColumn.width; height: 48; radius: 9
+                                property bool optionVisible: modelData.key !== "barPillOpacity" || root.settings.barGlassPills
+                                width: settingsColumn.width; height: optionVisible ? 48 : 0; visible: optionVisible; radius: 9
                                 color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
@@ -1293,8 +1400,8 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.surface1
-                                    palette.highlight: root.colors.surface1
+                                    palette.accent: root.colors.text
+                                    palette.highlight: root.colors.text
                                     palette.button: root.colors.glassHover
                                 }
                             }
@@ -1324,8 +1431,8 @@ Item {
                                 Switch {
                                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                     checked: root.settings[modelData.key]
-                                    palette.accent: root.colors.surface1
-                                    palette.highlight: root.colors.surface1
+                                    palette.accent: root.colors.text
+                                    palette.highlight: root.colors.text
                                     onToggled: root.settings[modelData.key] = checked
                                 }
                             }
@@ -1395,8 +1502,8 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.surface1
-                                    palette.highlight: root.colors.surface1
+                                    palette.accent: root.colors.text
+                                    palette.highlight: root.colors.text
                                     palette.button: root.colors.glassHover
                                 }
                             }
@@ -1422,8 +1529,8 @@ Item {
                             Switch {
                                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                 checked: root.settings.showOsd
-                                palette.accent: root.colors.surface1
-                                palette.highlight: root.colors.surface1
+                                palette.accent: root.colors.text
+                                palette.highlight: root.colors.text
                                 onToggled: root.settings.showOsd = checked
                             }
                         }
@@ -1471,8 +1578,8 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.surface1
-                                    palette.highlight: root.colors.surface1
+                                    palette.accent: root.colors.text
+                                    palette.highlight: root.colors.text
                                     palette.button: root.colors.glassHover
                                 }
                             }
@@ -1492,6 +1599,7 @@ Item {
                             model: [
                                 { label: "Mostra dock", key: "showDock" },
                                 { label: "Sfondo delle icone", key: "dockIconBackground" },
+                                { label: "Barretta glass sotto il dock", key: "dockPanelBackground" },
                                 { label: "Ritrazione automatica", key: "dockAutoHide" }
                             ]
                             delegate: Rectangle {
@@ -1507,10 +1615,50 @@ Item {
                                 Switch {
                                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                                     checked: root.settings[modelData.key]
-                                    palette.accent: root.colors.surface1
-                                    palette.highlight: root.colors.surface1
+                                palette.accent: root.colors.text
+                                palette.highlight: root.colors.text
                                     onToggled: root.settings[modelData.key] = checked
                                 }
+                            }
+                        }
+                        Rectangle {
+                            visible: root.settings.dockPanelBackground
+                            width: settingsColumn.width
+                            height: visible ? 58 : 0
+                            radius: 9
+                            color: root.colors.glass
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; top: parent.top; topMargin: 9 }
+                                text: "Colore barretta dock"
+                                font.family: root.settings.fontFamily; font.pixelSize: 9
+                                color: root.colors.text
+                            }
+                            ComboBox {
+                                id: dockPanelColorBoxDashboard
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
+                                height: 28
+                                model: [
+                                    { value: "glass", label: "Glass" },
+                                    { value: "surface0", label: "Surface 0" },
+                                    { value: "surface1", label: "Surface 1" },
+                                    { value: "accent", label: "Accent" },
+                                    { value: "text", label: "Testo" },
+                                    { value: "blue", label: "Blu" },
+                                    { value: "teal", label: "Teal" },
+                                    { value: "green", label: "Verde" },
+                                    { value: "yellow", label: "Giallo" },
+                                    { value: "red", label: "Rosso" }
+                                ]
+                                textRole: "label"
+                                valueRole: "value"
+                                currentIndex: Math.max(0, model.findIndex(option => option.value === root.settings.dockPanelColor))
+                                onActivated: index => root.settings.dockPanelColor = model[index].value
+                                palette.text: root.colors.text
+                                palette.buttonText: root.colors.text
+                                palette.button: root.colors.glassHover
+                                palette.base: root.colors.glassHover
+                                palette.highlight: root.colors.text
+                                palette.highlightedText: root.colors.base
                             }
                         }
                         Repeater {
@@ -1520,6 +1668,11 @@ Item {
                                 { label: "Padding laterale pannello", key: "dockPanelHorizontalPadding", from: 0, to: 24, step: 1, suffix: " px" },
                                 { label: "Distanza dal bordo", key: "dockBottomMargin", from: 0, to: 40, step: 1, suffix: " px" },
                                 { label: "Raggio icone", key: "dockIconRadius", from: 0, to: 24, step: 1, suffix: " px" },
+                                { label: "Opacità barretta dock", key: "dockPanelOpacity", from: 0.1, to: 1, step: 0.05, suffix: "", percent: true },
+                                { label: "Raggio barretta dock", key: "dockPanelRadius", from: 0, to: 40, step: 1, suffix: " px" },
+                                { label: "Spessore barretta dock", key: "dockPanelThickness", from: 1, to: 12, step: 1, suffix: " px" },
+                                { label: "Larghezza barretta dock", key: "dockPanelWidth", from: 0.2, to: 1, step: 0.05, suffix: "", percent: true },
+                                { label: "Distanza dal fondo", key: "dockPanelBottomMargin", from: 0, to: 30, step: 1, suffix: " px" },
                                 { label: "Ingrandimento", key: "dockScaleFactor", from: 0, to: 0.8, step: 0.02, suffix: "" },
                                 { label: "Raggio influenza", key: "dockFalloff", from: 0, to: 5, step: 1, suffix: "" },
                                 { label: "Zona di attivazione", key: "dockRevealSize", from: 1, to: 10, step: 1, suffix: " px" },
@@ -1528,7 +1681,14 @@ Item {
                             ]
                             delegate: Rectangle {
                                 required property var modelData
-                                width: settingsColumn.width; height: 48; radius: 9
+                                property bool optionVisible: modelData.key !== "dockPanelOpacity"
+                                    && modelData.key !== "dockPanelRadius"
+                                    && modelData.key !== "dockPanelThickness"
+                                    && modelData.key !== "dockPanelWidth"
+                                    && modelData.key !== "dockPanelBottomMargin"
+                                    || root.settings.dockPanelBackground
+                                width: settingsColumn.width; height: optionVisible ? 48 : 0
+                                visible: optionVisible; radius: 9
                                 color: root.colors.glass
                                 Text {
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
@@ -1538,7 +1698,7 @@ Item {
                                 }
                                 Text {
                                     anchors { right: dockSlider.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                                    text: modelData.key === "dockScaleFactor"
+                                    text: modelData.key === "dockScaleFactor" || modelData.key === "dockPanelWidth"
                                         ? Math.round(dockSlider.value * 100) + "%"
                                         : Math.round(dockSlider.value) + modelData.suffix
                                     font.family: root.settings.fontFamily; font.pixelSize: 9
@@ -1552,8 +1712,8 @@ Item {
                                     value: root.settings[modelData.key]
                                     wheelEnabled: false
                                     onMoved: root.settings[modelData.key] = value
-                                    palette.accent: root.colors.surface1
-                                    palette.highlight: root.colors.surface1
+                                palette.accent: root.colors.text
+                                palette.highlight: root.colors.text
                                     palette.button: root.colors.glassHover
                                 }
                             }

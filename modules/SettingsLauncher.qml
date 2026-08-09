@@ -25,7 +25,8 @@ Scope {
         { key: "dashboard", name: "Dashboard", icon: "◇", description: "Pannello e contenuti" },
         { key: "launcher", name: "Launcher", icon: "⠿", description: "Finestre e animazioni" },
         { key: "dock", name: "Dock", icon: "▣", description: "Applicazioni e ingrandimento" },
-        { key: "osd", name: "OSD", icon: "◩", description: "Volume e luminosità" }
+        { key: "osd", name: "OSD", icon: "◩", description: "Volume e luminosità" },
+        { key: "notifications", name: "Notifiche", icon: "󰂚", description: "Popup, cronologia e DND" }
     ]
     readonly property var sliderOptions: [
         { section: 0, label: "Altezza", key: "barHeight", from: 28, to: 56, step: 1, suffix: " px" },
@@ -36,6 +37,7 @@ Scope {
         { section: 0, label: "Padding contenuto", key: "contentMargin", from: 2, to: 30, step: 1, suffix: " px" },
         { section: 0, label: "Spazio tra icone barra", key: "barIconSpacing", from: 0, to: 40, step: 1, suffix: " px" },
         { section: 0, label: "Opacità vetro", key: "glassOpacity", from: 0.1, to: 1, step: 0.05, percent: true },
+        { section: 0, label: "Opacità box", key: "barPillOpacity", from: 0.1, to: 1, step: 0.05, percent: true },
         { section: 0, label: "Spessore bordo", key: "barBorderWidth", from: 0, to: 3, step: 1, suffix: " px" },
         { section: 0, label: "Opacità bordo", key: "barBorderOpacity", from: 0, to: 0.35, step: 0.01, percent: true },
 
@@ -76,6 +78,11 @@ Scope {
         { section: 4, label: "Padding laterale pannello", key: "dockPanelHorizontalPadding", from: 0, to: 24, step: 1, suffix: " px" },
         { section: 4, label: "Distanza dal bordo", key: "dockBottomMargin", from: 0, to: 40, step: 1, suffix: " px" },
         { section: 4, label: "Raggio icone", key: "dockIconRadius", from: 0, to: 24, step: 1, suffix: " px" },
+        { section: 4, label: "Opacità barretta dock", key: "dockPanelOpacity", from: 0.1, to: 1, step: 0.05, percent: true },
+        { section: 4, label: "Raggio barretta dock", key: "dockPanelRadius", from: 0, to: 40, step: 1, suffix: " px" },
+        { section: 4, label: "Spessore barretta dock", key: "dockPanelThickness", from: 1, to: 12, step: 1, suffix: " px" },
+        { section: 4, label: "Larghezza barretta dock", key: "dockPanelWidth", from: 0.2, to: 1, step: 0.05, percent: true },
+        { section: 4, label: "Distanza dal fondo", key: "dockPanelBottomMargin", from: 0, to: 30, step: 1, suffix: " px" },
         { section: 4, label: "Ingrandimento", key: "dockScaleFactor", from: 0, to: 0.8, step: 0.02, percent: true },
         { section: 4, label: "Raggio influenza", key: "dockFalloff", from: 0, to: 5, step: 1, suffix: " icone" },
         { section: 4, label: "Zona di attivazione", key: "dockRevealSize", from: 1, to: 10, step: 1, suffix: " px" },
@@ -94,21 +101,44 @@ Scope {
         { section: 5, label: "Spaziatura contenuto", key: "osdSpacing", from: 2, to: 24, step: 1, suffix: " px" },
         { section: 5, label: "Animazione entrata", key: "osdSlideDuration", from: 0, to: 800, step: 10, suffix: " ms" },
         { section: 5, label: "Dissolvenza", key: "osdFadeDuration", from: 0, to: 800, step: 10, suffix: " ms" },
-        { section: 5, label: "Riempimento barra", key: "osdFillDuration", from: 0, to: 800, step: 10, suffix: " ms" }
+        { section: 5, label: "Riempimento barra", key: "osdFillDuration", from: 0, to: 800, step: 10, suffix: " ms" },
+
+        { section: 6, label: "Raggio drawer", key: "notificationDrawerRadius", from: 0, to: 32, step: 1, suffix: " px" },
+        { section: 6, label: "Raggio popup", key: "notificationPopupRadius", from: 0, to: 32, step: 1, suffix: " px" },
+        { section: 6, label: "Decay popup", key: "notificationPopupDecay", from: 1000, to: 15000, step: 250, suffix: " ms" }
     ]
     readonly property var barPositions: [
         { value: "top", label: "Alto" },
         { value: "bottom", label: "Basso" }
     ]
+    readonly property var notificationDrawerSides: [
+        { value: "left", label: "Sinistra" },
+        { value: "right", label: "Destra" }
+    ]
+    readonly property var dockPanelColors: [
+        { value: "glass", label: "Glass" },
+        { value: "surface0", label: "Surface 0" },
+        { value: "surface1", label: "Surface 1" },
+        { value: "accent", label: "Accent" },
+        { value: "text", label: "Testo" },
+        { value: "blue", label: "Blu" },
+        { value: "teal", label: "Teal" },
+        { value: "green", label: "Verde" },
+        { value: "yellow", label: "Giallo" },
+        { value: "red", label: "Rosso" }
+    ]
     readonly property var switchOptions: [
+        { section: 0, label: "Pills glass per i componenti", key: "barGlassPills" },
         { section: 2, label: "Secondi nell'orologio", key: "dashboardShowSeconds" },
         { section: 2, label: "Decorazioni media", key: "mediaDecorations" },
         { section: 2, label: "Animazioni media", key: "mediaAnimations" },
         { section: 3, label: "Animazioni finestre", key: "launcherAnimations" },
         { section: 4, label: "Mostra dock", key: "showDock" },
         { section: 4, label: "Sfondo delle icone", key: "dockIconBackground" },
+        { section: 4, label: "Barretta glass sotto il dock", key: "dockPanelBackground" },
         { section: 4, label: "Ritrazione automatica", key: "dockAutoHide" },
-        { section: 5, label: "Mostra OSD", key: "showOsd" }
+        { section: 5, label: "Mostra OSD", key: "showOsd" },
+        { section: 6, label: "Decay automatico popup", key: "notificationPopupDecayEnabled" }
     ]
 
     function toggle() { opened ? close() : open() }
@@ -197,8 +227,8 @@ Scope {
                     Item { Layout.fillWidth: true }
                     Rectangle {
                         implicitWidth: 32; implicitHeight: 32; radius: 10
-                        color: closeMouse.containsMouse ? root.colors.surface1 : "transparent"
-                        Text { anchors.centerIn: parent; text: "×"; font.pixelSize: 20; color: root.colors.subtext }
+                        color: closeMouse.containsMouse ? root.colors.text : "transparent"
+                        Text { anchors.centerIn: parent; text: "×"; font.pixelSize: 20; color: closeMouse.containsMouse ? root.colors.base : root.colors.text }
                         MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
                     }
                 }
@@ -228,8 +258,9 @@ Scope {
                                     width: parent.width
                                     height: 54
                                     radius: 11
-                                    color: root.section === index ? root.colors.surface1
+                                    color: root.section === index ? root.colors.text
                                         : sectionMouse.containsMouse ? root.colors.glassHover : "transparent"
+                                    Behavior on color { ColorAnimation { duration: 120 } }
                                     Row {
                                         anchors {
                                             left: parent.left
@@ -239,12 +270,12 @@ Scope {
                                             verticalCenter: parent.verticalCenter
                                         }
                                         spacing: 10
-                                        Text { text: sectionButton.modelData.icon; width: 18; font.pixelSize: 15; color: root.section === index ? root.colors.glass : root.colors.subtext }
+                                        Text { text: sectionButton.modelData.icon; width: 18; font.pixelSize: 15; color: root.section === index ? root.colors.base : root.colors.text }
                                         Column {
                                             width: parent.width - 28
                                             spacing: 1
-                                            Text { width: parent.width; elide: Text.ElideRight; text: sectionButton.modelData.name; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.Medium; color: root.section === index ? root.colors.glass : root.colors.text }
-                                            Text { width: parent.width; elide: Text.ElideRight; text: sectionButton.modelData.description; font.family: root.settings.fontFamily; font.pixelSize: 7; color: root.section === index ? root.colors.glass : root.colors.subtext }
+                                            Text { width: parent.width; elide: Text.ElideRight; text: sectionButton.modelData.name; font.family: root.settings.fontFamily; font.pixelSize: 10; font.weight: Font.Medium; color: root.section === index ? root.colors.base : root.colors.text }
+                                            Text { width: parent.width; elide: Text.ElideRight; text: sectionButton.modelData.description; font.family: root.settings.fontFamily; font.pixelSize: 7; color: root.section === index ? root.colors.base : root.colors.subtext }
                                         }
                                     }
                                     MouseArea { id: sectionMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.section = index }
@@ -304,7 +335,9 @@ Scope {
                                     font.pixelSize: 9
                                     palette.text: root.colors.text
                                     palette.buttonText: root.colors.text
-                                    palette.highlight: root.colors.accent
+                                    palette.button: root.colors.glassHover
+                                    palette.base: root.colors.glassHover
+                                    palette.highlight: root.colors.text
                                     palette.highlightedText: root.colors.base
                                     currentIndex: root.settings.barAtBottom ? 1 : 0
                                     onActivated: selectedIndex => root.settings.barPosition = root.barPositions[selectedIndex].value
@@ -438,6 +471,35 @@ Scope {
                                 }
                             }
 
+                            Rectangle {
+                                visible: root.section === 6
+                                width: settingsContent.width
+                                height: visible ? 58 : 0
+                                radius: 11
+                                color: root.colors.glass
+                                Text {
+                                    anchors { left: parent.left; leftMargin: 13; top: parent.top; topMargin: 9 }
+                                    text: "Lato del drawer"
+                                    font.family: root.settings.fontFamily; font.pixelSize: 9
+                                    color: root.colors.text
+                                }
+                                ComboBox {
+                                    id: notificationSideBox
+                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
+                                    height: 28
+                                    model: root.notificationDrawerSides
+                                    textRole: "label"; valueRole: "value"
+                                    currentIndex: Math.max(0, root.notificationDrawerSides.findIndex(option => option.value === root.settings.notificationDrawerSide))
+                                    onActivated: index => root.settings.notificationDrawerSide = root.notificationDrawerSides[index].value
+                                    palette.text: root.colors.text
+                                    palette.buttonText: root.colors.text
+                                    palette.button: root.colors.glassHover
+                                    palette.base: root.colors.glassHover
+                                    palette.highlight: root.colors.text
+                                    palette.highlightedText: root.colors.base
+                                }
+                            }
+
                             Repeater {
                                 model: root.switchOptions.filter(option => option.section === root.section)
                                 delegate: Rectangle {
@@ -460,7 +522,7 @@ Scope {
                                             x: settingSwitch.leftPadding
                                             y: settingSwitch.topPadding + (settingSwitch.availableHeight - height) / 2
                                             radius: height / 2
-                                            color: settingSwitch.checked ? root.colors.surface1 : root.colors.glassHover
+                                            color: settingSwitch.checked ? root.colors.text : root.colors.glassHover
                                             border.width: 1
                                             border.color: root.colors.glassBorder
                                             Rectangle {
@@ -475,11 +537,42 @@ Scope {
                                 }
                             }
 
+                            Rectangle {
+                                visible: root.section === 4 && root.settings.dockPanelBackground
+                                width: settingsContent.width
+                                height: visible ? 58 : 0
+                                radius: 11
+                                color: root.colors.glass
+
+                                Text {
+                                    anchors { left: parent.left; leftMargin: 13; top: parent.top; topMargin: 9 }
+                                    text: "Colore barretta dock"
+                                    font.family: root.settings.fontFamily; font.pixelSize: 9
+                                    color: root.colors.text
+                                }
+
+                                ComboBox {
+                                    id: dockPanelColorBox
+                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 8; rightMargin: 8; bottomMargin: 3 }
+                                    height: 28
+                                    model: root.dockPanelColors
+                                    textRole: "label"
+                                    valueRole: "value"
+                                    currentIndex: Math.max(0, root.dockPanelColors.findIndex(option => option.value === root.settings.dockPanelColor))
+                                    onActivated: index => root.settings.dockPanelColor = root.dockPanelColors[index].value
+                                }
+                            }
+
                             Repeater {
                                 model: root.sliderOptions.filter(option => option.section === root.section)
                                 delegate: Rectangle {
                                     required property var modelData
-                                    width: settingsContent.width; height: 58; radius: 11
+                                    property bool optionVisible: (modelData.key !== "barPillOpacity" || root.settings.barGlassPills)
+                                        && (modelData.key !== "dockPanelOpacity" && modelData.key !== "dockPanelRadius"
+                                            && modelData.key !== "dockPanelThickness" && modelData.key !== "dockPanelWidth"
+                                            && modelData.key !== "dockPanelBottomMargin"
+                                            || root.settings.dockPanelBackground)
+                                    width: settingsContent.width; height: optionVisible ? 58 : 0; visible: optionVisible; radius: 11
                                     color: root.colors.glass
                                     Text {
                                         anchors { left: parent.left; leftMargin: 13; top: parent.top; topMargin: 9 }
@@ -515,7 +608,7 @@ Scope {
                                                 width: settingSlider.visualPosition * parent.width
                                                 height: parent.height
                                                 radius: parent.radius
-                                                color: settingSlider.pressed ? root.colors.text : root.colors.surface1
+                                                color: settingSlider.pressed ? root.colors.text : root.colors.text
                                             }
                                             Repeater {
                                                 model: sliderBackground.tickCount

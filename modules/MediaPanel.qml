@@ -63,7 +63,7 @@ Item {
 
                 Rectangle {
                     implicitWidth: 7; implicitHeight: 7; radius: 4
-            color: root.playing ? root.colors.surface1 : root.colors.subtext
+                    color: root.playing ? root.colors.text : root.colors.subtext
                     SequentialAnimation on opacity {
                         running: root.playing && root.settings.mediaAnimations
                         loops: Animation.Infinite
@@ -78,13 +78,13 @@ Item {
                     font.family: root.settings.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
-                    color: root.colors.surface1
+                    color: root.colors.text
                 }
                 Rectangle {
                     implicitWidth: stateText.implicitWidth + 16
                     implicitHeight: 24
                     radius: 12
-                    color: root.playing ? root.colors.surface1 : root.colors.glassHover
+                    color: root.playing ? root.colors.text : root.colors.glassHover
                     Text {
                         id: stateText
                         anchors.centerIn: parent
@@ -92,7 +92,7 @@ Item {
                         font.family: root.settings.fontFamily
                         font.pixelSize: 8
                         font.weight: Font.DemiBold
-                        color: root.playing ? root.colors.base : root.colors.subtext
+                    color: root.playing ? root.colors.base : root.colors.subtext
                     }
                 }
             }
@@ -111,7 +111,7 @@ Item {
                         width: root.settings.mediaCoverSize
                         height: width
                         radius: root.settings.mediaCoverRadius + 2
-                        color: root.colors.surface1
+                        color: root.colors.text
                         opacity: 0.42
                         rotation: root.playing ? 5 : 2
                         scale: root.playing ? 1.04 : 1
@@ -123,7 +123,7 @@ Item {
                         width: root.settings.mediaCoverSize
                         height: width
                         radius: root.settings.mediaCoverRadius
-                        color: root.colors.surface1
+                        color: root.colors.text
                         scale: coverMouse.containsMouse ? 1.025 : 1
                         Behavior on scale { enabled: root.settings.mediaAnimations; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
@@ -136,7 +136,7 @@ Item {
                             anchors.centerIn: parent
                             text: "♫"
                             font.pixelSize: 40
-                            color: root.colors.subtext
+                            color: root.colors.base
                         }
                         MouseArea { id: coverMouse; anchors.fill: parent; hoverEnabled: true }
                     }
@@ -164,7 +164,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: root.settings.fontFamily
                         font.pixelSize: 12
-                        color: root.colors.surface1
+                    color: root.colors.subtext
                     }
                     Text {
                         Layout.fillWidth: true
@@ -185,12 +185,12 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 6
                     radius: 3
-                    color: Qt.alpha(root.colors.surface1, 0.75)
+                    color: Qt.alpha(root.colors.text, 0.35)
                     Rectangle {
                         width: parent.width * root.progress
                         height: parent.height
                         radius: 3
-                        color: root.colors.surface1
+                        color: root.colors.text
                         Behavior on width { enabled: root.settings.mediaAnimations; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     }
                 }
@@ -221,8 +221,8 @@ Item {
                         opacity: active ? 1 : 0.35
                         scale: controlMouse.pressed ? 0.92 : controlMouse.containsMouse ? 1.06 : 1
                         color: index === 1
-                            ? root.colors.surface1
-                            : (controlMouse.containsMouse ? root.colors.surface1 : root.colors.glassHover)
+                            ? root.colors.text
+                            : (controlMouse.containsMouse ? root.colors.text : root.colors.glassHover)
                         Behavior on scale { enabled: root.settings.mediaAnimations; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         Behavior on color { enabled: root.settings.mediaAnimations; ColorAnimation { duration: 140 } }
                         Text {
@@ -230,7 +230,7 @@ Item {
                             anchors.centerIn: parent
                             text: modelData.glyph
                             font.pixelSize: 19
-                            color: root.colors.text
+                            color: index === 1 || controlMouse.containsMouse ? root.colors.base : root.colors.text
                         }
                         Item {
                             visible: index === 1

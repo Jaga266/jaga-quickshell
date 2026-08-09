@@ -78,6 +78,10 @@ Use `.values` for Quickshell object models. Resolve app icons with `DesktopEntri
 Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
 ```
 
+## Visual Design Language
+
+Keep every interactive control within the shared Dashboard language: use `colors.glass` for the resting surface, `colors.glassHover` for quiet hover states, and invert to `colors.text` background with `colors.base` foreground for explicit hover/active feedback. Use `colors.surface1` only for selected states or secondary emphasis, and reserve `colors.accent` for titles, indicators, borders, and focused states. Reuse the relevant persisted radius (`dashboardCornerRadius`, `dashboardCardRadius`, or the component-specific radius) instead of hard-coding new geometry. Hover states must be visible, reversible, and animated with a short `ColorAnimation` (about 100–150 ms); keep the hit area larger than small glyphs such as close buttons. Never introduce ad-hoc navy/black colors or opaque palette replacements: all foreground/background choices must remain readable against arbitrary Wallust palettes.
+
 ## Data, Settings, and Safety
 
 Performance data comes from `/proc/stat`, `/proc/meminfo`, and `findmnt`; polling runs only on the Performance page. Weather uses `curl` against `wttr.in/<encoded weatherLocation>` and refreshes immediately when the persisted location changes. `CitySelector.qml` offers common suggestions but remains editable for arbitrary locations. Uptime uses `/proc/uptime`. Dashboard placement comes exclusively from the three bar layout lists—do not restore the removed `dashboardOnLeft` setting. Add every new user-adjustable option to `BarSettings.qml`, both Settings surfaces, global preset keys, and `resetDefaults()`.

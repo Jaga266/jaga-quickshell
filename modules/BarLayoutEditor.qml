@@ -29,12 +29,13 @@ Item {
         cpuUsage: "Uso CPU",
         ramUsage: "Uso RAM",
         bluetooth: "Bluetooth",
-        audio: "Audio"
+        audio: "Audio",
+        notifications: "Notifiche"
     })
     readonly property var allItems: [
         "workspaces", "launcher", "tray", "clock", "dashboard",
         "themes", "power", "menu", "nowPlaying", "cpuUsage", "ramUsage",
-        "bluetooth", "audio"
+        "bluetooth", "audio", "notifications"
     ]
     readonly property var icons: ({
         workspaces: "󰍹",
@@ -49,7 +50,8 @@ Item {
         cpuUsage: "󰍛",
         ramUsage: "󰘚",
         bluetooth: "󰂯",
-        audio: "󰕾"
+        audio: "󰕾",
+        notifications: "󰂚"
     })
     readonly property var unusedItems: allItems.filter(item =>
         !items(settings.barLeftItems).includes(item)

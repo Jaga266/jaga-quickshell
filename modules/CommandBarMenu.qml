@@ -169,7 +169,7 @@ Item {
                         height: 34
                         radius: root.settings.dashboardCardRadius
                         color: index === root.selectedIndex || entryMouse.containsMouse
-                            ? root.colors.surface1 : "transparent"
+                            ? root.colors.text : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -202,7 +202,7 @@ Item {
                                 font.family: root.settings.fontFamily
                                 font.pixelSize: 14
                                 color: index === root.selectedIndex || entryMouse.containsMouse
-                                    ? root.colors.base : root.colors.subtext
+                                    ? root.colors.base : root.colors.text
                             }
                         }
 
